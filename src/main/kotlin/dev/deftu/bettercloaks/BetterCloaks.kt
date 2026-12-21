@@ -1,0 +1,14 @@
+package dev.deftu.bettercloaks
+
+import dev.deftu.bettercloaks.config.BetterCloaksConfig
+import net.fabricmc.api.ClientModInitializer
+
+object BetterCloaks : ClientModInitializer {
+    const val NAME = "Better Cloaks"
+    const val ID = "bettercloaks"
+    const val ICON = "/assets/bettercloaks/bettercloaks.svg"
+
+    override fun onInitializeClient() {
+        BetterCloaksConfig.preload()
+    }
+}

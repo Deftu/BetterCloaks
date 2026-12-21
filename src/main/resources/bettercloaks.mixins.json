@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "compatibilityLevel": "${java}",
+  "minVersion": "0.8",
+  "package": "dev.deftu.bettercloaks.mixin",
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
