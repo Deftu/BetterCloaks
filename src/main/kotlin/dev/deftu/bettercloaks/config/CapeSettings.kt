@@ -8,4 +8,5 @@ class CapeSettings(
     val windStrength: Float,
     val fullDetailDistance: Float,
     val motionDistance: Float,
+    val sources: IntArray,
 )

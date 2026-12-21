@@ -1,6 +1,7 @@
 package dev.deftu.bettercloaks
 
 import dev.deftu.bettercloaks.config.BetterCloaksConfig
+import dev.deftu.bettercloaks.source.SourcedCapes
 import net.fabricmc.api.ClientModInitializer
 
 object BetterCloaks : ClientModInitializer {
@@ -10,5 +11,6 @@ object BetterCloaks : ClientModInitializer {
 
     override fun onInitializeClient() {
         BetterCloaksConfig.preload()
+        SourcedCapes.initialize()
     }
 }

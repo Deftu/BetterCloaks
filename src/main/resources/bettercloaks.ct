@@ -3,3 +3,7 @@ classTweaker v1 official
 #? if >=1.21.11 {
 inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState dev/deftu/bettercloaks/render/CapeStateAccess
 #?}
+
+#? if <1.21 {
+#accessible field net/minecraft/client/renderer/texture/TextureManager textures Ljava/util/Map;
+#?}

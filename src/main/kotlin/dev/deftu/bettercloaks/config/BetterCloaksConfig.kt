@@ -7,9 +7,12 @@ import dev.deftu.bettercloaks.core.physics.Feel
 import dev.deftu.bettercloaks.core.physics.FeelPreset
 import dev.deftu.bettercloaks.core.physics.MotionModel
 import dev.deftu.bettercloaks.core.physics.capeStyle
+import dev.deftu.bettercloaks.core.source.CapeSources
+import dev.deftu.bettercloaks.source.SourcedCapes
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.KtConfig
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import kotlin.math.roundToInt
 import kotlin.reflect.KProperty
 
@@ -24,6 +27,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     private const val WIND = "bettercloaks.config.section.wind"
     private const val PERFORMANCE = "bettercloaks.config.section.performance"
     private const val MAX_SWING = 90f
+    private const val SOURCES = "bettercloaks.config.category.sources"
 
     var enabled by masterToggle()
 
@@ -97,6 +101,26 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     var fullDetailDistance by slider(name = "bettercloaks.config.fullDetailDistance", def = 16f, min = 4f, max = 64f, step = 1f, unit = "bettercloaks.config.unit.blocks", description = "bettercloaks.config.fullDetailDistance.description", category = WORLD, subcategory = PERFORMANCE)
     var motionDistance by slider(name = "bettercloaks.config.motionDistance", def = 48f, min = 8f, max = 128f, step = 1f, unit = "bettercloaks.config.unit.blocks", description = "bettercloaks.config.motionDistance.description", category = WORLD, subcategory = PERFORMANCE)
 
+    var sources by Provider(
+        def = arrayOf(CapeSources.MOJANG_LABEL),
+        name = "bettercloaks.config.sources",
+        description = "bettercloaks.config.sources.description",
+        category = SOURCES,
+        subcategory = SOURCES,
+        type = Array<String>::class.java,
+        visualizer = Visualizer { CapeSourcesOption(it) },
+    ).fullWidth()
+
+    val clearCache by button(
+        name = "bettercloaks.config.clearCache",
+        text = "bettercloaks.config.clearCache.button",
+        description = "bettercloaks.config.clearCache.description",
+        category = SOURCES,
+        subcategory = SOURCES,
+    ) {
+        SourcedCapes.clear()
+    }
+
     private val feelOptions: List<KProperty<*>> = listOf(
         ::gravity, ::damping, ::stiffness, ::shear, ::iterations,
         ::follow, ::edgeDrag, ::forwardResponse, ::sideResponse, ::verticalResponse, ::turnResponse,
@@ -106,7 +130,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
 
     private val shapeOptions: List<KProperty<*>> = listOf(
         ::enabled, ::look, ::motion, ::detail, ::snapStep, ::thickness, ::gap, ::restTilt,
-        ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance,
+        ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance, ::sources,
     )
 
     private var switchingProfile = false
@@ -200,6 +224,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         windStrength = if (wind) windStrength else 0f,
         fullDetailDistance = fullDetailDistance,
         motionDistance = maxOf(motionDistance, fullDetailDistance),
+        sources = CapeSources.order(sources),
     )
 
     private fun customFeel() = Feel(
