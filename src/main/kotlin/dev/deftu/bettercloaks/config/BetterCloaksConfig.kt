@@ -1,8 +1,252 @@
 package dev.deftu.bettercloaks.config
 
 import dev.deftu.bettercloaks.BetterCloaks
+import dev.deftu.bettercloaks.core.physics.CapeLook
+import dev.deftu.bettercloaks.core.physics.Detail
+import dev.deftu.bettercloaks.core.physics.Feel
+import dev.deftu.bettercloaks.core.physics.FeelPreset
+import dev.deftu.bettercloaks.core.physics.MotionModel
+import dev.deftu.bettercloaks.core.physics.capeStyle
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.KtConfig
+import org.polyfrost.oneconfig.api.config.v1.Property
+import kotlin.math.roundToInt
+import kotlin.reflect.KProperty
 
 object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Category.VISUALS, BetterCloaks.ICON) {
+    private const val STYLE = "bettercloaks.config.category.style"
+    private const val SHAPE = "bettercloaks.config.section.shape"
+    private const val PHYSICS = "bettercloaks.config.section.physics"
+    private const val MOVEMENT = "bettercloaks.config.section.movement"
+    private const val LIMITS = "bettercloaks.config.section.limits"
+    private const val WAVE = "bettercloaks.config.section.wave"
+    private const val WORLD = "bettercloaks.config.category.world"
+    private const val WIND = "bettercloaks.config.section.wind"
+    private const val PERFORMANCE = "bettercloaks.config.section.performance"
+    private const val MAX_SWING = 90f
+
     var enabled by masterToggle()
+
+    var look by dropdown(
+        name = "bettercloaks.config.look",
+        defaultOption = CapeLook.SMOOTH,
+        options = CapeLook.entries.toTypedArray(),
+        description = "bettercloaks.config.look.description",
+        category = STYLE,
+        subcategory = STYLE,
+        stringTransformer = ::lookLabel,
+    )
+    var feel by dropdown(
+        name = "bettercloaks.config.feel",
+        defaultOption = FeelOption.VANILLA_PLUS,
+        options = FeelOption.entries.toTypedArray(),
+        description = "bettercloaks.config.feel.description",
+        category = STYLE,
+        subcategory = STYLE,
+        stringTransformer = FeelOption::label,
+    )
+    var motion by dropdown(
+        name = "bettercloaks.config.motion",
+        defaultOption = Motion.AUTO,
+        options = Motion.entries.toTypedArray(),
+        description = "bettercloaks.config.motion.description",
+        category = STYLE,
+        subcategory = SHAPE,
+        stringTransformer = Motion::label,
+    )
+    var detail by dropdown(
+        name = "bettercloaks.config.detail",
+        defaultOption = Detail.MEDIUM,
+        options = Detail.entries.toTypedArray(),
+        description = "bettercloaks.config.detail.description",
+        category = STYLE,
+        subcategory = SHAPE,
+        stringTransformer = ::detailLabel,
+    )
+    var snapStep by slider(name = "bettercloaks.config.snapStep", def = 0.25f, min = 0f, max = 1f, step = 0.125f, unit = "bettercloaks.config.unit.px", description = "bettercloaks.config.snapStep.description", category = STYLE, subcategory = SHAPE)
+    var thickness by slider(name = "bettercloaks.config.thickness", def = 1f, min = 0.25f, max = 2f, step = 0.25f, unit = "bettercloaks.config.unit.px", category = STYLE, subcategory = SHAPE)
+    var gap by slider(name = "bettercloaks.config.gap", def = 0f, min = 0f, max = 3f, step = 0.25f, unit = "bettercloaks.config.unit.px", description = "bettercloaks.config.gap.description", category = STYLE, subcategory = SHAPE)
+    var restTilt by slider(name = "bettercloaks.config.restTilt", def = 6f, min = 0f, max = 30f, step = 1f, unit = "bettercloaks.config.unit.degrees", description = "bettercloaks.config.restTilt.description", category = STYLE, subcategory = SHAPE)
+
+    var gravity by slider(name = "bettercloaks.config.gravity", def = 320f, min = 50f, max = 800f, step = 10f, category = STYLE, subcategory = PHYSICS)
+    var damping by slider(name = "bettercloaks.config.damping", def = 0.08f, min = 0.01f, max = 0.3f, step = 0.01f, description = "bettercloaks.config.damping.description", category = STYLE, subcategory = PHYSICS)
+    var stiffness by slider(name = "bettercloaks.config.stiffness", def = 0.5f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.stiffness.description", category = STYLE, subcategory = PHYSICS)
+    var shear by slider(name = "bettercloaks.config.shear", def = 0.8f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.shear.description", category = STYLE, subcategory = PHYSICS)
+    var iterations by slider(name = "bettercloaks.config.iterations", def = 4f, min = 1f, max = 10f, step = 1f, description = "bettercloaks.config.iterations.description", category = STYLE, subcategory = PHYSICS)
+
+    var follow by slider(name = "bettercloaks.config.follow", def = 0.2f, min = 0f, max = 0.95f, step = 0.05f, description = "bettercloaks.config.follow.description", category = STYLE, subcategory = MOVEMENT)
+    var edgeDrag by slider(name = "bettercloaks.config.edgeDrag", def = 0.2f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.edgeDrag.description", category = STYLE, subcategory = MOVEMENT)
+    var forwardResponse by slider(name = "bettercloaks.config.forwardResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
+    var sideResponse by slider(name = "bettercloaks.config.sideResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
+    var verticalResponse by slider(name = "bettercloaks.config.verticalResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
+    var turnResponse by slider(name = "bettercloaks.config.turnResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
+
+    var maxSwing by slider(name = "bettercloaks.config.maxSwing", def = 90f, min = 10f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
+    var maxSideSwing by slider(name = "bettercloaks.config.maxSideSwing", def = 40f, min = 0f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
+    var maxTwist by slider(name = "bettercloaks.config.maxTwist", def = 35f, min = 0f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", description = "bettercloaks.config.maxTwist.description", category = STYLE, subcategory = LIMITS)
+
+    var waveAmplitude by slider(name = "bettercloaks.config.waveAmplitude", def = 0f, min = 0f, max = 200f, step = 5f, description = "bettercloaks.config.waveAmplitude.description", category = STYLE, subcategory = WAVE)
+    var waveSpeed by slider(name = "bettercloaks.config.waveSpeed", def = 0.8f, min = 0.1f, max = 3f, step = 0.1f, unit = "bettercloaks.config.unit.per_second", category = STYLE, subcategory = WAVE)
+    var waveLength by slider(name = "bettercloaks.config.waveLength", def = 20f, min = 4f, max = 64f, step = 1f, unit = "bettercloaks.config.unit.px", category = STYLE, subcategory = WAVE)
+    var sideWave by slider(name = "bettercloaks.config.sideWave", def = 0f, min = 0f, max = 1f, step = 0.05f, category = STYLE, subcategory = WAVE)
+    var windResponse by slider(name = "bettercloaks.config.windResponse", def = 0.5f, min = 0f, max = 3f, step = 0.1f, description = "bettercloaks.config.windResponse.description", category = STYLE, subcategory = WAVE)
+
+    var wind by switch(name = "bettercloaks.config.wind", def = false, description = "bettercloaks.config.wind.description", category = WORLD, subcategory = WIND)
+    var windStrength by slider(name = "bettercloaks.config.windStrength", def = 1f, min = 0.1f, max = 3f, step = 0.1f, category = WORLD, subcategory = WIND)
+
+    var fullDetailDistance by slider(name = "bettercloaks.config.fullDetailDistance", def = 16f, min = 4f, max = 64f, step = 1f, unit = "bettercloaks.config.unit.blocks", description = "bettercloaks.config.fullDetailDistance.description", category = WORLD, subcategory = PERFORMANCE)
+    var motionDistance by slider(name = "bettercloaks.config.motionDistance", def = 48f, min = 8f, max = 128f, step = 1f, unit = "bettercloaks.config.unit.blocks", description = "bettercloaks.config.motionDistance.description", category = WORLD, subcategory = PERFORMANCE)
+
+    private val feelOptions: List<KProperty<*>> = listOf(
+        ::gravity, ::damping, ::stiffness, ::shear, ::iterations,
+        ::follow, ::edgeDrag, ::forwardResponse, ::sideResponse, ::verticalResponse, ::turnResponse,
+        ::maxSwing, ::maxSideSwing, ::maxTwist,
+        ::waveAmplitude, ::waveSpeed, ::waveLength, ::sideWave, ::windResponse,
+    )
+
+    private val shapeOptions: List<KProperty<*>> = listOf(
+        ::enabled, ::look, ::motion, ::detail, ::snapStep, ::thickness, ::gap, ::restTilt,
+        ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance,
+    )
+
+    private var switchingProfile = false
+    private var lastPreset: FeelPreset = FeelPreset.VANILLA_PLUS
+
+    @Volatile
+    var settings: CapeSettings = build()
+        private set
+
+    init {
+        for (option in feelOptions) hideIf(option) { feel != FeelOption.CUSTOM }
+        hideIf(::snapStep) { look != CapeLook.PIXEL && look != CapeLook.VOXEL }
+        hideIf(::detail) { settings.style.model == MotionModel.CHAIN }
+        hideIf(::windStrength) { !wind }
+
+        for (option in feelOptions + shapeOptions) onChange(option) { rebuild() }
+
+        onChange(::feel) {
+            val preset = feel.preset
+            if (preset == null) {
+                // A profile brings its own values.
+                if (!switchingProfile) loadCustom(lastPreset.feel)
+            } else {
+                lastPreset = preset
+            }
+
+            rebuild()
+        }
+
+        ConfigManager.addProfileChangeListener(object : ConfigManager.ProfileChangeListener {
+            override fun onProfileUnloading(profile: String) {
+                switchingProfile = true
+            }
+
+            override fun onProfileChanged(newProfile: String) = Unit
+
+            override fun onProfileOperationFinished() {
+                switchingProfile = false
+            }
+        })
+        feel.preset?.let { lastPreset = it }
+        rebuild()
+    }
+
+    private fun <T> onChange(option: KProperty<T>, action: () -> Unit) {
+        addCallback(option) {
+            action()
+            false
+        }
+    }
+
+    private fun rebuild() {
+        settings = build()
+        tree?.map?.values?.forEach { (it as? Property<*>)?.revaluateDisplay() }
+    }
+
+    private fun loadCustom(from: Feel) {
+        gravity = from.gravity
+        damping = from.damping
+        stiffness = from.stiffness
+        shear = from.shear
+        iterations = from.iterations.toFloat()
+        follow = from.follow
+        edgeDrag = from.edgeDrag
+        forwardResponse = from.forwardResponse
+        sideResponse = from.sideResponse
+        verticalResponse = from.verticalResponse
+        turnResponse = from.turnResponse
+        maxSwing = from.maxSwing
+        maxSideSwing = from.maxSideSwing
+        maxTwist = from.maxTwist
+        waveAmplitude = from.waveAmplitude
+        waveSpeed = from.waveSpeed
+        waveLength = from.waveLength
+        sideWave = from.sideWave
+        windResponse = from.windResponse
+    }
+
+    private fun build(): CapeSettings = CapeSettings(
+        enabled = enabled,
+        style = capeStyle(
+            look = look,
+            model = motion.model,
+            detail = detail,
+            thickness = thickness,
+            gap = gap,
+            restTilt = restTilt,
+            snapStep = snapStep,
+            feel = feel.preset?.feel ?: customFeel(),
+        ),
+        windStrength = if (wind) windStrength else 0f,
+        fullDetailDistance = fullDetailDistance,
+        motionDistance = maxOf(motionDistance, fullDetailDistance),
+    )
+
+    private fun customFeel() = Feel(
+        gravity = gravity,
+        damping = damping,
+        stiffness = stiffness,
+        shear = shear,
+        iterations = iterations.roundToInt(),
+        follow = follow,
+        edgeDrag = edgeDrag,
+        forwardResponse = forwardResponse,
+        sideResponse = sideResponse,
+        verticalResponse = verticalResponse,
+        turnResponse = turnResponse,
+        maxSwing = maxSwing.coerceAtMost(MAX_SWING),
+        maxSideSwing = maxSideSwing,
+        maxTwist = maxTwist,
+        windResponse = windResponse,
+        waveAmplitude = waveAmplitude,
+        waveSpeed = waveSpeed,
+        waveLength = waveLength,
+        sideWave = sideWave,
+    )
+
+    private fun lookLabel(look: CapeLook) = "bettercloaks.config.look.${look.name.lowercase()}"
+
+    private fun detailLabel(detail: Detail) = "bettercloaks.config.detail.${detail.name.lowercase()}"
+
+    enum class Motion(val model: MotionModel?) {
+        AUTO(null),
+        CLOTH(MotionModel.CLOTH),
+        CHAIN(MotionModel.CHAIN);
+
+        val label get() = "bettercloaks.config.motion.${name.lowercase()}"
+    }
+
+    enum class FeelOption(val preset: FeelPreset?) {
+        VANILLA_PLUS(FeelPreset.VANILLA_PLUS),
+        SILK(FeelPreset.SILK),
+        HEAVY(FeelPreset.HEAVY),
+        STIFF(FeelPreset.STIFF),
+        FLOWING(FeelPreset.FLOWING),
+        CLOTH(FeelPreset.CLOTH),
+        FLAG(FeelPreset.FLAG),
+        WAVEY(FeelPreset.WAVEY),
+        CUSTOM(null);
+
+        val label get() = "bettercloaks.config.feel.${name.lowercase()}"
+    }
 }
