@@ -16,6 +16,7 @@ class WearerCloth {
     private var lastY = 0.0
     private var lastZ = 0.0
     private var lastYaw = 0f
+    private var lastUpsideDown = false
     private val scratch = FloatArray(3)
 
     // Position in blocks, yaw in degrees (Minecraft's bodyRot), pitch in radians.
@@ -38,13 +39,15 @@ class WearerCloth {
         val dx = ((x - lastX) * PX_PER_BLOCK).toFloat()
         val dy = ((y - lastY) * PX_PER_BLOCK).toFloat()
         val dz = ((z - lastZ) * PX_PER_BLOCK).toFloat()
-        if (previous == null || elapsed > STALE_SECONDS) {
+        if (previous == null || elapsed > STALE_SECONDS || inputs.upsideDown != lastUpsideDown) {
             current.reset(inputs, style)
         } else if (lod != ClothLod.FROZEN) {
             var yawDelta = (bodyYawDeg - lastYaw) % FULL_TURN
             if (yawDelta > HALF_TURN) yawDelta -= FULL_TURN
             if (yawDelta < -HALF_TURN) yawDelta += FULL_TURN
-            BodySpace.worldToBody(bodyYawDeg, pitch, dx, dy, dz, scratch)
+            BodySpace.worldToBody(bodyYawDeg, pitch, inputs.upsideDown, dx, dy, dz, scratch)
+            // Flipped, the body's y axis points up the world's, so the turn reverses too.
+            if (inputs.upsideDown) yawDelta = -yawDelta
             // A jump this long is a teleport or a slow frame at speed. Either way the last frame's motion fits better.
             if (dx * dx + dy * dy + dz * dz <= JUMP_PX * JUMP_PX) {
                 current.applyMotion(yawDelta * DEG_TO_RAD, scratch[0], scratch[1], scratch[2], elapsed, style)
@@ -58,6 +61,7 @@ class WearerCloth {
         lastY = y
         lastZ = z
         lastYaw = bodyYawDeg
+        lastUpsideDown = inputs.upsideDown
         return current
     }
 

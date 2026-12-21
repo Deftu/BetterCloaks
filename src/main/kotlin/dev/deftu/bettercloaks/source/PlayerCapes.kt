@@ -8,6 +8,9 @@ class PlayerCapes(val profile: CapeProfile, sources: Int) {
     val retryAt = LongArray(sources)
     var lastSeen = 0L
 
+    /** The sourced cape [SourcedCapes.apply] picked last, or null when vanilla's or none is shown. */
+    var shown: SourcedCape? = null
+
     private val hidden = CapeSkinCache(null, false)
 
     fun hidden(original: CapeSkin): CapeSkin = hidden.get(original)
@@ -17,6 +20,8 @@ class PlayerCapes(val profile: CapeProfile, sources: Int) {
             capes[i]?.release()
             capes[i] = null
         }
+
+        shown = null
     }
 
     companion object {

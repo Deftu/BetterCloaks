@@ -28,6 +28,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     private const val PERFORMANCE = "bettercloaks.config.section.performance"
     private const val MAX_SWING = 90f
     private const val SOURCES = "bettercloaks.config.category.sources"
+    private const val EFFECTS = "bettercloaks.config.section.effects"
 
     var enabled by masterToggle()
 
@@ -121,6 +122,11 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         SourcedCapes.clear()
     }
 
+    var glintYou by effect("glintYou")
+    var glintOthers by effect("glintOthers")
+    var upsideDownYou by effect("upsideDownYou")
+    var upsideDownOthers by effect("upsideDownOthers")
+
     private val feelOptions: List<KProperty<*>> = listOf(
         ::gravity, ::damping, ::stiffness, ::shear, ::iterations,
         ::follow, ::edgeDrag, ::forwardResponse, ::sideResponse, ::verticalResponse, ::turnResponse,
@@ -131,6 +137,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     private val shapeOptions: List<KProperty<*>> = listOf(
         ::enabled, ::look, ::motion, ::detail, ::snapStep, ::thickness, ::gap, ::restTilt,
         ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance, ::sources,
+        ::glintYou, ::glintOthers, ::upsideDownYou, ::upsideDownOthers,
     )
 
     private var switchingProfile = false
@@ -225,6 +232,20 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         fullDetailDistance = fullDetailDistance,
         motionDistance = maxOf(motionDistance, fullDetailDistance),
         sources = CapeSources.order(sources),
+        glintYou = glintYou,
+        glintOthers = glintOthers,
+        upsideDownYou = upsideDownYou,
+        upsideDownOthers = upsideDownOthers,
+    )
+
+    private fun effect(id: String) = dropdown(
+        name = "bettercloaks.config.$id",
+        defaultOption = EffectMode.SOURCE,
+        options = EffectMode.entries.toTypedArray(),
+        description = "bettercloaks.config.$id.description",
+        category = SOURCES,
+        subcategory = EFFECTS,
+        stringTransformer = EffectMode::label,
     )
 
     private fun customFeel() = Feel(

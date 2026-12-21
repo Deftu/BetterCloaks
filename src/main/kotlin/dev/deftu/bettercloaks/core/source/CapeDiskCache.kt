@@ -24,6 +24,8 @@ class CapeDiskCache(private val root: Path, private val maxAgeMillis: Long) {
             val frameMillis = words.firstOrNull { it.startsWith(FRAME) }?.removePrefix(FRAME)?.toIntOrNull()
             CapeFetch(
                 Files.readAllBytes(png),
+                glint = GLINT in words,
+                upsideDown = UPSIDE_DOWN in words,
                 frameMillis = frameMillis ?: CapeFetch.DEFAULT_FRAME_MILLIS,
                 cropped = CROPPED in words,
             )
@@ -35,6 +37,8 @@ class CapeDiskCache(private val root: Path, private val maxAgeMillis: Long) {
     fun write(source: String, uuid: UUID, fetch: CapeFetch) {
         try {
             val flags = listOfNotNull(
+                GLINT.takeIf { fetch.glint },
+                UPSIDE_DOWN.takeIf { fetch.upsideDown },
                 CROPPED.takeIf { fetch.cropped },
                 (FRAME + fetch.frameMillis).takeIf { fetch.frameMillis != CapeFetch.DEFAULT_FRAME_MILLIS },
             ).joinToString(" ")
@@ -76,6 +80,8 @@ class CapeDiskCache(private val root: Path, private val maxAgeMillis: Long) {
     private companion object {
         const val PNG = "png"
         const val FLAGS = "flags"
+        const val GLINT = "glint"
+        const val UPSIDE_DOWN = "upside_down"
         const val CROPPED = "cropped"
         const val FRAME = "frame="
     }

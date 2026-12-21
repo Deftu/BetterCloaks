@@ -69,7 +69,7 @@ public class CapeLayerMixin {
         //? if >=1.21.11 {
         return !ModernCapeRenderer.submitPosed(collector, (PlayerModel) model, (AvatarRenderState) state, poseStack, renderType, light, outline);
         //?} else if >=1.21 {
-        /*return !ImmediateCapeRenderer.draw(player, partialTick, poseStack, buffer, light);
+        /*return !ImmediateCapeRenderer.draw(player, partialTick, poseStack, buffer, buffers, light);
         *///?} else {
         /*return !ImmediateCapeRenderer.draw(player, partialTick, model);
         *///?}

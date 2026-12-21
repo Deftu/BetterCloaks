@@ -24,6 +24,10 @@ class ClothInputs {
     // From 0, dry, to 1, all under water.
     var submersion = 0f
 
+    // Turned over like vanilla's Dinnerbone. Gravity turns with the wearer, so the cape still hangs towards the
+    // feet; only motion and wind, which come from the world, are mapped through the flip.
+    var upsideDown = false
+
     fun setGravityForPitch(pitch: Float) {
         gravityX = 0f
         gravityY = cos(pitch)

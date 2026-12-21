@@ -9,4 +9,8 @@ class CapeSettings(
     val fullDetailDistance: Float,
     val motionDistance: Float,
     val sources: IntArray,
+    val glintYou: EffectMode,
+    val glintOthers: EffectMode,
+    val upsideDownYou: EffectMode,
+    val upsideDownOthers: EffectMode,
 )

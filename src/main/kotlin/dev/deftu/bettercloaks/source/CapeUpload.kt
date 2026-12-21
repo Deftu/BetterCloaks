@@ -19,7 +19,8 @@ class CapeUpload(val capes: PlayerCapes, private val result: CapeResult, private
         return pixels.size
     }
 
-    fun finish(): SourcedCape = SourcedCape(textures.requireNoNulls(), result.elytra, result.frameMillis)
+    fun finish(): SourcedCape =
+        SourcedCape(textures.requireNoNulls(), result.elytra, result.glint, result.upsideDown, result.translucent, result.frameMillis)
 
     fun release() {
         for (texture in textures) if (texture != null) CapeTextures.release(texture)

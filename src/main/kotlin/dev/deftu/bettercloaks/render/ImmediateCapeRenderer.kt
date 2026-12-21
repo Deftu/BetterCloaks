@@ -7,14 +7,20 @@ import net.minecraft.client.player.AbstractClientPlayer
 //? if >=1.21 {
 /^import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.renderer.entity.player.PlayerRenderer
 import net.minecraft.tags.FluidTags
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.Pose
 import net.minecraft.world.item.ArmorItem
 ^///?} else {
 import com.mojang.blaze3d.platform.GlStateManager
+import dev.deftu.bettercloaks.source.SourcedCapes
+import net.minecraft.client.render.model.PlayerModelPart
 import net.minecraft.client.render.model.entity.PlayerModel
 import net.minecraft.block.LiquidBlock
 import net.minecraft.block.material.Material
@@ -35,6 +41,8 @@ object ImmediateCapeRenderer {
     private const val GLIDE_RAMP = 100f
     ^///?} else {
     private const val CHEST_ARMOR_SLOT = 2
+    private const val GL_SRC_ALPHA = 770
+    private const val GL_ONE_MINUS_SRC_ALPHA = 771
     private const val PLAYER_HEIGHT = 1.8
     private val blockPos = BlockPos.MutableBlockPos()
     //?}
@@ -43,7 +51,7 @@ object ImmediateCapeRenderer {
     // vanilla's own pop after the call balances it.
     @JvmStatic
     //? if >=1.21 {
-    /^fun draw(player: AbstractClientPlayer, partialTick: Float, poseStack: PoseStack, buffer: VertexConsumer, light: Int): Boolean {
+    /^fun draw(player: AbstractClientPlayer, partialTick: Float, poseStack: PoseStack, buffer: VertexConsumer, buffers: MultiBufferSource, light: Int): Boolean {
     ^///?} else {
     fun draw(player: AbstractClientPlayer, partialTick: Float, model: PlayerModel): Boolean {
     //?}
@@ -60,6 +68,16 @@ object ImmediateCapeRenderer {
             else -> 0f
         }
         ^///?}
+        // Exactly when setupRotations/applyRotation turns the model over; it skips the flip while dying, spinning or asleep.
+        //? if >=1.21 {
+        /^val upsideDown = LivingEntityRenderer.isEntityUpsideDown(player) && player.deathTime <= 0 &&
+            !player.isAutoSpinAttack && !player.hasPose(Pose.SLEEPING)
+        ^///?} else {
+        val name = player.name
+        val upsideDown = !(player.isAlive && player.isSleeping) && player.deathTime <= 0 && (
+            player.isModelPartVisible(PlayerModelPart.CAPE) && (name == "Dinnerbone" || name == "Grumm") || SourcedCapes.upsideDown(player.uuid)
+        )
+        //?}
         val geometry = CapeSimulation.step(
             player.uuid,
             //? if >=1.21 {
@@ -69,6 +87,7 @@ object ImmediateCapeRenderer {
             bodyYaw(player, partialTick),
             pitch,
             player.isCrouching,
+            upsideDown,
             submersion(player, swimAmount),
             player.isPassenger,
             player.distanceToSqr(Minecraft.getInstance().gameRenderer.mainCamera.position),
@@ -79,6 +98,7 @@ object ImmediateCapeRenderer {
             bodyYaw(player, partialTick),
             0f,
             player.isSneaking,
+            upsideDown,
             submersion(player),
             player.isRiding,
             player.squaredDistanceTo(Minecraft.getInstance().player),
@@ -98,12 +118,25 @@ object ImmediateCapeRenderer {
         // Not the layer's own model: WaveyCapes keeps one vanilla cape layer and calls it for both arm widths.
         val renderer = Minecraft.getInstance().entityRenderDispatcher.getRenderer(player) as PlayerRenderer
         BodyPose.apply(poseStack, renderer.model.body, chestplate)
-        CapeVertexWriter.draw(geometry, poseStack.last(), buffer)
+        val cape = player.skin.capeTexture()
+        val target = if (geometry.translucent && cape != null) buffers.getBuffer(geometry.translucentType.of(cape)) else buffer
+        CapeVertexWriter.draw(geometry, poseStack.last(), target)
+        // Not the armour glint type: its view offset only lines up with armour, and its EQUAL depth test would miss the cape.
+        if (geometry.glint) CapeVertexWriter.draw(geometry, poseStack.last(), buffers.getBuffer(RenderType.entityGlintDirect()))
         ^///?} else {
         GlStateManager.popMatrix()
         GlStateManager.pushMatrix()
         BodyPose.apply(model.body, player.isSneaking, chestplate)
-        CapeVertexWriter.draw(geometry)
+        if (geometry.translucent) {
+            GlStateManager.enableBlend()
+            GlStateManager.blendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+            LegacyTranslucentCape.draw(geometry)
+            GlStateManager.disableBlend()
+        } else {
+            CapeVertexWriter.draw(geometry)
+        }
+
+        if (geometry.glint) LegacyCapeGlint.draw(geometry, player.tickCount + partialTick)
         //?}
         return true
     }

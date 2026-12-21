@@ -22,6 +22,12 @@ object MinecraftCapesSource : CapeSource {
 
         val url = json.get("cape_url")?.takeIf { it.isJsonPrimitive }?.asString ?: return null
         if (!url.startsWith(TEXTURES)) return null
-        return http.get(url)?.let(::CapeFetch)
+        val png = http.get(url) ?: return null
+        return CapeFetch(png, glint = flag(json, "capeGlint"), upsideDown = flag(json, "upsideDown"))
+    }
+
+    private fun flag(json: JsonObject, name: String): Boolean {
+        val value = json.get(name)
+        return value != null && value.isJsonPrimitive && value.asJsonPrimitive.isBoolean && value.asBoolean
     }
 }

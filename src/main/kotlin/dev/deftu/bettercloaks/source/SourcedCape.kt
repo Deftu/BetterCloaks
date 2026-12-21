@@ -4,6 +4,9 @@ package dev.deftu.bettercloaks.source
 class SourcedCape(
     private val textures: Array<TextureId>,
     elytra: BooleanArray,
+    val glint: Boolean,
+    val upsideDown: Boolean,
+    val translucent: Boolean,
     frameMillis: Int,
 ) {
     private val frameNanos = frameMillis.coerceAtLeast(MIN_FRAME_MILLIS) * NANOS_PER_MILLI

@@ -2,6 +2,7 @@ package dev.deftu.bettercloaks.source
 
 import dev.deftu.bettercloaks.BetterCloaks
 import dev.deftu.bettercloaks.config.BetterCloaksConfig
+import dev.deftu.bettercloaks.config.EffectMode
 import dev.deftu.bettercloaks.core.source.CapeDiskCache
 import dev.deftu.bettercloaks.core.source.CapeHttp
 import dev.deftu.bettercloaks.core.source.CapeLoader
@@ -27,6 +28,9 @@ object SourcedCapes {
     private const val MISSING_TICKS = 12_000L
     private const val RETRY_TICKS = 600L
     private const val ACCOUNT_UUID_VERSION = 4
+
+    // What Hypixel and Citizens give their NPCs. Nicked and offline-mode players have other versions.
+    private const val NPC_UUID_VERSION = 2
     private const val CACHE_MINUTES = 30L
 
     private val loader = CapeLoader(
@@ -55,6 +59,7 @@ object SourcedCapes {
 
         val capes = players[player.uuid] ?: track(player) ?: return original
         capes.lastSeen = ticks
+        capes.shown = null
         for (source in order) {
             if (source == CapeSources.MOJANG) {
                 if (CapeSkins.hasCape(original)) return original
@@ -62,11 +67,50 @@ object SourcedCapes {
             }
 
             val cape = capes.capes[source]
-            if (cape != null) return cape.skin(original)
+            if (cape != null) {
+                capes.shown = cape
+                return cape.skin(original)
+            }
+
             request(capes, source)
         }
 
         return if (CapeSkins.hasCape(original)) capes.hidden(original) else original
+    }
+
+    /** Whether to draw enchantment glint on this wearer's cape. Render thread only. */
+    @JvmStatic
+    fun glint(uuid: UUID): Boolean {
+        val settings = BetterCloaksConfig.settings
+        if (!settings.enabled) return false
+        return when (if (isYou(uuid)) settings.glintYou else settings.glintOthers) {
+            EffectMode.OFF -> false
+            EffectMode.ALWAYS -> true
+            EffectMode.SOURCE -> shown(uuid)?.glint == true
+        }
+    }
+
+    /** Whether to draw this player upside down. NPCs never are, unless the server names them so. Render thread only. */
+    @JvmStatic
+    fun upsideDown(uuid: UUID): Boolean {
+        val settings = BetterCloaksConfig.settings
+        if (!settings.enabled) return false
+        return when (if (isYou(uuid)) settings.upsideDownYou else settings.upsideDownOthers) {
+            EffectMode.OFF -> false
+            EffectMode.ALWAYS -> isYou(uuid) || uuid.version() != NPC_UUID_VERSION
+            EffectMode.SOURCE -> shown(uuid)?.upsideDown == true
+        }
+    }
+
+    /** Whether this wearer's cape has see-through pixels, which vanilla's solid cape draws black. Render thread only. */
+    @JvmStatic
+    fun translucent(uuid: UUID): Boolean = shown(uuid)?.translucent == true
+
+    private fun isYou(uuid: UUID): Boolean = uuid == Minecraft.getInstance().player?.uuid
+
+    private fun shown(uuid: UUID): SourcedCape? {
+        if (BetterCloaksConfig.settings.sources === CapeSources.VANILLA_ONLY) return null
+        return players[uuid]?.shown
     }
 
     fun clear() {

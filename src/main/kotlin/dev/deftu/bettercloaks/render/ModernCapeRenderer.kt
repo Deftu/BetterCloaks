@@ -8,11 +8,19 @@ import net.minecraft.client.model.player.PlayerModel
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.tags.FluidTags
 import net.minecraft.world.entity.Avatar
+import net.minecraft.world.entity.Pose
 import net.minecraft.world.item.Items
+//? if >=26.3 {
+import net.minecraft.client.Minecraft
+//?}
 
 object ModernCapeRenderer {
+    // Glint depth-tests EQUAL against the cape, so it goes in a later order, as vanilla does for armour.
+    private const val GLINT_ORDER = 1
+
     @JvmStatic
     fun extract(entity: Avatar, state: AvatarRenderState) {
         val geometry = if (state.isInvisible || !state.showCape || state.skin.cape() == null || state.isSpectator || state.chestEquipment.`is`(Items.ELYTRA)) {
@@ -24,6 +32,8 @@ object ModernCapeRenderer {
                 else -> 0f
             }
 
+            // setupRotations skips the flip while dying, riptide spinning or asleep.
+            val upsideDown = state.isUpsideDown && state.deathTime <= 0f && !state.isAutoSpinAttack && !state.hasPose(Pose.SLEEPING)
             CapeSimulation.step(
                 entity.uuid,
                 state.x,
@@ -32,6 +42,7 @@ object ModernCapeRenderer {
                 state.bodyRot,
                 pitch,
                 state.isCrouching,
+                upsideDown,
                 submersion(entity, state),
                 state.isPassenger,
                 state.distanceToCameraSq,
@@ -68,7 +79,6 @@ object ModernCapeRenderer {
     }
 
     // The chestplate offset is already on the pose: vanilla's cape layer applies it before this call.
-    @JvmStatic
     @Suppress("LongParameterList") // vanilla's own submit arguments, passed straight on
     fun submit(
         collector: SubmitNodeCollector,
@@ -84,14 +94,45 @@ object ModernCapeRenderer {
 
         poseStack.pushPose()
         BodyPose.apply(poseStack, body, false)
-        collector.submitCustomGeometry(poseStack, renderType, submission)
-        val outlineType = if (outline == 0) null else renderType.outline().orElse(null)
+        val cape = state.skin.cape()
+        val geometry = submission.geometry
+        val type = when {
+            cape == null -> renderType
+            geometry.translucent -> geometry.translucentType.of(cape.texturePath())
+            //? if >=26.3 {
+            geometry.glint -> RenderTypes.entitySolidGlint(cape.texturePath())
+            //?}
+            else -> renderType
+        }
+        collector.submitCustomGeometry(poseStack, type, submission)
+        val outlineType = if (outline == 0) null else type.outline().orElse(null)
         if (outlineType != null) {
             submission.outline.colour = outline
             collector.submitCustomGeometry(poseStack, outlineType, submission.outline)
         }
+
+        if (geometry.glint && glintPass(geometry)) collector.order(GLINT_ORDER).submitCustomGeometry(poseStack, glintType(), submission)
         poseStack.popPose()
         return true
     }
+
+    // Newer versions draw a solid cape and its glint together. Improved Transparency has no pipeline for a
+    // separate glint pass and crashes on one, so a see-through cape goes without.
+    @Suppress("UnusedParameter") // older versions always need the pass
+    private fun glintPass(geometry: CapeGeometry): Boolean =
+        //? if >=26.3 {
+        geometry.translucent && !Minecraft.getInstance().gameRenderer.useImprovedTransparency()
+        //?} else {
+        /*true
+        *///?}
+
+    // Vanilla's armour glint types add a view offset that only lines up with armour render types. These
+    // carry none, so their EQUAL depth test matches the cape's entitySolid pass.
+    private fun glintType(): RenderType =
+        //? if >=26.3 {
+        RenderTypes.patternedShieldGlint()
+        //?} else {
+        /*RenderTypes.entityGlint()
+        *///?}
 }
 //?}

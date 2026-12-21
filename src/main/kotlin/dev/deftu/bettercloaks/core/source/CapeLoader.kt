@@ -82,6 +82,8 @@ class CapeLoader(private val sources: List<CapeSource>, private val http: CapeHt
             index,
             image,
             failed = false,
+            glint = fetch?.glint == true,
+            upsideDown = fetch?.upsideDown == true,
             frameMillis = fetch?.frameMillis ?: CapeFetch.DEFAULT_FRAME_MILLIS,
         )
     }
