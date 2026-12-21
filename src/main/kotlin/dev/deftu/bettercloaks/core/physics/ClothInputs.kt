@@ -18,6 +18,12 @@ class ClothInputs {
     var legPivotY = 12f
     var legSlope = 0f
 
+    // Nothing hangs lower than this, e.g. a mount's back under a seated rider.
+    var floorY = Float.POSITIVE_INFINITY
+
+    // From 0, dry, to 1, all under water.
+    var submersion = 0f
+
     fun setGravityForPitch(pitch: Float) {
         gravityX = 0f
         gravityY = cos(pitch)

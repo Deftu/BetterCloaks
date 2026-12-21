@@ -32,7 +32,7 @@ class Cloth(val cols: Int, val rows: Int) {
     private val constraintKind: ByteArray
 
     private var accumulator = 0f
-    private var simTime = 0.0
+    private var wavePhase = 0.0
     private var bodyVx = 0f
     private var bodyVy = 0f
     private var bodyVz = 0f
@@ -101,7 +101,7 @@ class Cloth(val cols: Int, val rows: Int) {
         resample(other.render, render, other)
         anchorZ = other.anchorZ
         accumulator = other.accumulator
-        simTime = other.simTime
+        wavePhase = other.wavePhase
         bodyVx = other.bodyVx
         bodyVy = other.bodyVy
         bodyVz = other.bodyVz
@@ -126,7 +126,7 @@ class Cloth(val cols: Int, val rows: Int) {
         }
     }
 
-    private fun anchorZ(inputs: ClothInputs, style: CapeStyle) = inputs.backZ + style.thickness * 0.5f + style.gap
+    private fun anchorZ(inputs: ClothInputs, style: CapeStyle) = inputs.backZ + style.thickness * 0.5f + style.gap + CONTACT_GAP
 
     // Yaw in radians, movement in body-space pixels over dt seconds.
     @Suppress("LongParameterList") // one frame of body motion, all plain floats on a hot path
@@ -168,22 +168,26 @@ class Cloth(val cols: Int, val rows: Int) {
         return steps
     }
 
+    private fun wet(factor: Float, submersion: Float) = 1f + (factor - 1f) * submersion
+
     private fun step(style: CapeStyle, inputs: ClothInputs) {
         val feel = style.feel
-        simTime += STEP
+        val water = inputs.submersion
+        wavePhase = (wavePhase + STEP * feel.waveSpeed * wet(WATER_WAVE_SPEED, water)) % 1.0
         pinTopRow()
 
         val h2 = STEP * STEP
+        val gravity = feel.gravity * wet(WATER_WEIGHT, water)
         val gy = inputs.gravityY * style.tiltCos - inputs.gravityZ * style.tiltSin
         val gz = inputs.gravityY * style.tiltSin + inputs.gravityZ * style.tiltCos
-        val ax = (inputs.gravityX * feel.gravity + inputs.windX * feel.windResponse) * h2
-        val ay = (gy * feel.gravity + inputs.windY * feel.windResponse) * h2
-        val az = (gz * feel.gravity + inputs.windZ * feel.windResponse) * h2
-        val phase = ((simTime * feel.waveSpeed) % 1.0).toFloat() * TAU
+        val ax = (inputs.gravityX * gravity + inputs.windX * feel.windResponse) * h2
+        val ay = (gy * gravity + inputs.windY * feel.windResponse) * h2
+        val az = (gz * gravity + inputs.windZ * feel.windResponse) * h2
+        val phase = wavePhase.toFloat() * TAU
         val waveK = if (feel.waveLength > 0f) TAU / feel.waveLength else 0f
         val waving = feel.waveAmplitude != 0f
-        val keep = feel.keep
-        val drag = (1f - feel.follow) * DRAG * h2
+        val keep = feel.keep * wet(WATER_KEEP, water)
+        val drag = (1f - feel.follow) * DRAG * wet(WATER_DRAG, water) * h2
         val edge = feel.edgeDrag
         val invStep = 1f / STEP
         if (drag > 0f) computeNormals()
@@ -343,9 +347,10 @@ class Cloth(val cols: Int, val rows: Int) {
 
     private fun collide(inputs: ClothInputs, style: CapeStyle) {
         val feel = style.feel
-        val back = inputs.backZ + style.thickness * 0.5f
+        val back = inputs.backZ + style.thickness * 0.5f + CONTACT_GAP
         for (k in cols until count) {
             val p = k * 3
+            if (pos[p + 1] > inputs.floorY) pos[p + 1] = inputs.floorY
             val y = pos[p + 1]
             val limit = if (y > inputs.legPivotY) back + (y - inputs.legPivotY) * inputs.legSlope else back
             if (pos[p + 2] < limit) pos[p + 2] = limit
@@ -449,6 +454,15 @@ class Cloth(val cols: Int, val rows: Int) {
         // Air drag per second at follow 0: sprinting (90 px/s) against 320 px/s² gravity lifts a cape about 55°.
         private const val DRAG = 5.5f
         private const val VELOCITY_SMOOTHING = 0.08f
+
+        // Water: the cape floats more, moves through thicker drag, settles faster and ripples slower.
+        private const val WATER_WEIGHT = 0.35f
+        private const val WATER_DRAG = 3f
+        private const val WATER_KEEP = 0.9f
+        private const val WATER_WAVE_SPEED = 1f / 3f
+
+        // Keeps the inside face just off the body so the two never z-fight where they touch.
+        private const val CONTACT_GAP = 0.02f
 
         private const val MIN_LENGTH = 1e-6f
         private const val TAU = (Math.PI * 2.0).toFloat()
