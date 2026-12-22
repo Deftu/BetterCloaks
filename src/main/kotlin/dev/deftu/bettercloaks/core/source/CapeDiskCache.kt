@@ -53,6 +53,14 @@ class CapeDiskCache(private val root: Path, private val maxAgeMillis: Long) {
         }
     }
 
+    fun delete(source: String, uuid: UUID) {
+        try {
+            Files.deleteIfExists(file(source, uuid, PNG))
+            Files.deleteIfExists(file(source, uuid, FLAGS))
+        } catch (_: IOException) {
+        }
+    }
+
     fun prune() {
         if (!Files.isDirectory(root)) return
         try {

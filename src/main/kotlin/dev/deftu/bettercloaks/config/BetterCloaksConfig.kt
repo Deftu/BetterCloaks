@@ -9,6 +9,7 @@ import dev.deftu.bettercloaks.core.physics.MotionModel
 import dev.deftu.bettercloaks.core.physics.capeStyle
 import dev.deftu.bettercloaks.core.source.CapeSources
 import dev.deftu.bettercloaks.core.source.LocalSource
+import dev.deftu.bettercloaks.optifine.screen.OptiFineScreen
 import dev.deftu.bettercloaks.source.SourcedCapes
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.KtConfig
@@ -112,6 +113,16 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         type = Array<String>::class.java,
         visualizer = Visualizer { CapeSourcesOption(it) },
     ).fullWidth()
+
+    val optifineCape by button(
+        name = "bettercloaks.config.optifineCape",
+        text = "bettercloaks.config.optifineCape.button",
+        description = "bettercloaks.config.optifineCape.description",
+        category = SOURCES,
+        subcategory = SOURCES,
+    ) {
+        OptiFineScreen.open()
+    }
 
     val clearCache by button(
         name = "bettercloaks.config.clearCache",

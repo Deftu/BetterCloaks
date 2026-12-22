@@ -15,7 +15,7 @@ polyfrost {
 stonecutter parameters {
     replacements {
         string(eval(current.version, "<1.21.11")) {
-            replace("net.minecraft.Util", "net.minecraft.util.Util")
+            replace("net.minecraft.util.Util", "net.minecraft.Util")
         }
     }
 }

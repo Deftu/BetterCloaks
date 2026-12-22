@@ -1,6 +1,7 @@
 package dev.deftu.bettercloaks.core.source
 
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.LinkedBlockingQueue
@@ -34,6 +35,11 @@ class CapeLoader(private val sources: List<CapeSource>, private val http: CapeHt
     }
 
     fun poll(): CapeResult? = results.poll()
+
+    /** Deletes one cached cape so the next load downloads it again. Blocking: call off the render thread. */
+    fun forget(source: Int, uuid: UUID) {
+        cache.delete(sources[source].id, uuid)
+    }
 
     fun clearCache() {
         cache.markCleared()

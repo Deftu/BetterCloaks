@@ -117,6 +117,18 @@ object SourcedCapes {
         return players[uuid]?.shown
     }
 
+    /** Deletes the downloaded copy of one player's cape. Blocking: call off the render thread. */
+    fun forgetDownload(uuid: UUID, source: Int) {
+        loader.forget(source, uuid)
+    }
+
+    /** Downloads one player's cape again, keeping the old one on screen until the new one arrives. Client thread only. */
+    fun refetch(uuid: UUID, source: Int) {
+        val capes = players[uuid] ?: return
+        capes.status[source] = PlayerCapes.UNKNOWN
+        request(capes, source)
+    }
+
     fun clear() {
         for (capes in players.values) capes.release()
         players.clear()
