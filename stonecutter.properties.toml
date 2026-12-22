@@ -1,7 +1,7 @@
 mod.id = "bettercloaks"
 mod.name = "Better Cloaks"
 mod.group = "dev.deftu"
-mod.version = "0.1.0"
+mod.version = "1.0.0"
 mod.description = "Makes capes move like cloth, shows capes from other cape services, and adds an in-game cape editor."
 
 deps.oneconfig = "1.12.1"
