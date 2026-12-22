@@ -8,6 +8,7 @@ import dev.deftu.bettercloaks.core.physics.FeelPreset
 import dev.deftu.bettercloaks.core.physics.MotionModel
 import dev.deftu.bettercloaks.core.physics.capeStyle
 import dev.deftu.bettercloaks.core.source.CapeSources
+import dev.deftu.bettercloaks.core.source.LocalSource
 import dev.deftu.bettercloaks.source.SourcedCapes
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.KtConfig
@@ -103,7 +104,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     var motionDistance by slider(name = "bettercloaks.config.motionDistance", def = 48f, min = 8f, max = 128f, step = 1f, unit = "bettercloaks.config.unit.blocks", description = "bettercloaks.config.motionDistance.description", category = WORLD, subcategory = PERFORMANCE)
 
     var sources by Provider(
-        def = arrayOf(CapeSources.MOJANG_LABEL),
+        def = arrayOf(LocalSource.label, CapeSources.MOJANG_LABEL),
         name = "bettercloaks.config.sources",
         description = "bettercloaks.config.sources.description",
         category = SOURCES,

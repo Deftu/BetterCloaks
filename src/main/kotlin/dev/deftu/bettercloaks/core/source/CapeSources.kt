@@ -5,7 +5,10 @@ object CapeSources {
     const val MOJANG = -1
     const val MOJANG_LABEL = "Mojang"
 
-    val ALL: List<CapeSource> = listOf(OptiFineSource, MinecraftCapesSource, CosmeticaSource, LabyModSource)
+    /** Index of [LocalSource] in [ALL]. */
+    const val LOCAL = 0
+
+    val ALL: List<CapeSource> = listOf(LocalSource, OptiFineSource, MinecraftCapesSource, CosmeticaSource, LabyModSource)
     val LABELS: Array<String> = arrayOf(MOJANG_LABEL) + ALL.map { it.label }
 
     val VANILLA_ONLY = intArrayOf(MOJANG)

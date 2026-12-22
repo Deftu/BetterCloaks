@@ -56,7 +56,9 @@ class CapeLoader(private val sources: List<CapeSource>, private val http: CapeHt
 
     private fun resolve(index: Int, profile: CapeProfile): CapeResult? {
         val source = sources[index]
-        val cached = cache.read(source.id, profile.uuid)
+        // The local cape changes on every edit and must never be copied into the download cache.
+        val cacheable = source !== LocalSource
+        val cached = if (cacheable) cache.read(source.id, profile.uuid) else null
         // Many loads can be queued by the time the first one is told to slow down.
         if (cached == null && isPaused(source.id)) return null
         val fetch = cached ?: try {
@@ -68,7 +70,7 @@ class CapeLoader(private val sources: List<CapeSource>, private val http: CapeHt
             pause(source.id)
             return null
         } catch (_: IOException) {
-            if (failures.merge(source.id, 1, Int::plus).let { it != null && it >= MAX_FAILURES }) pause(source.id)
+            if (cacheable && failures.merge(source.id, 1, Int::plus).let { it != null && it >= MAX_FAILURES }) pause(source.id)
             return null
         } catch (_: IllegalArgumentException) {
             return null
@@ -76,7 +78,7 @@ class CapeLoader(private val sources: List<CapeSource>, private val http: CapeHt
 
         val image = fetch?.let { CapeImages.decode(it.png, it.cropped) }
         // Something else, such as a network's sign-in page, can answer in the service's place.
-        if (fetch != null && image != null && cached == null) cache.write(source.id, profile.uuid, fetch)
+        if (fetch != null && image != null && cached == null && cacheable) cache.write(source.id, profile.uuid, fetch)
         return CapeResult(
             profile.uuid,
             index,

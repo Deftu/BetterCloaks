@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.deftu.bettercloaks.core.source.CapeSources
+import dev.deftu.bettercloaks.core.source.LocalSource
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.CardBorder
@@ -126,12 +127,12 @@ fun CapeSourcesOption(prop: Property<*>, modifier: Modifier = Modifier) {
                     for (label in unused) {
                         key(label) {
                             Chip(
-                                label,
+                                displayName(label),
                                 selected = false,
                                 onClick = { commit(active + label) },
                                 icon = "plus",
                                 size = ControlSize.Compact,
-                                contentDescription = text("bettercloaks.config.sources.add.source", label),
+                                contentDescription = text("bettercloaks.config.sources.add.source", displayName(label)),
                             )
                         }
                     }
@@ -183,7 +184,7 @@ private fun SourceRows(labels: List<String>, reorder: ReorderState, onRemove: (S
                         tint = contentColor,
                     )
                     Text(
-                        label,
+                        displayName(label),
                         Modifier.weight(1f),
                         color = theme.textColor,
                         style = PolyTheme.typography.body,
@@ -192,7 +193,7 @@ private fun SourceRows(labels: List<String>, reorder: ReorderState, onRemove: (S
                     )
                     IconButton(
                         "close",
-                        text("bettercloaks.config.sources.remove.source", label),
+                        text("bettercloaks.config.sources.remove.source", displayName(label)),
                         { onRemove(label) },
                         size = ControlSize.Compact,
                         tooltip = text("bettercloaks.config.sources.remove"),
@@ -212,5 +213,8 @@ private fun knownLabels(value: Any?): List<String> {
 
     return raw.filterIsInstance<String>().filter { it in CapeSources.LABELS }.distinct()
 }
+
+// The other sources are brand names, which stay the same in every language.
+private fun displayName(label: String) = if (label == LocalSource.label) text("bettercloaks.source.local") else label
 
 private fun text(key: String, vararg args: Any?): String = Platform.i18n().translateString(key, *args)

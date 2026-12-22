@@ -65,7 +65,7 @@
     "bettercloaks.config.motionDistance": "Motion distance",
     "bettercloaks.config.motionDistance.description": "Capes further away than this stop moving.",
     "bettercloaks.config.sources": "Cape sources",
-    "bettercloaks.config.sources.description": "Drag to reorder. If a player has a cape in more than one source, the one highest in the list shows. Remove Mojang to hide vanilla capes. Every source except Mojang gets the name and UUID of each player you see.",
+    "bettercloaks.config.sources.description": "Drag to reorder. If a player has a cape in more than one source, the one highest in the list shows. Remove Mojang to hide vanilla capes. Every source except Mojang and Local cape gets the name and UUID of each player you see.",
     "bettercloaks.config.clearCache": "Cape cache",
     "bettercloaks.config.clearCache.description": "Deletes all downloaded capes, so the game downloads them again.",
     "bettercloaks.config.glintYou": "Glint on your cape",
@@ -106,5 +106,6 @@
     "bettercloaks.config.sources.add.source": "Add %s",
     "bettercloaks.config.sources.drag": "Drag to reorder",
     "bettercloaks.config.sources.remove": "Remove",
-    "bettercloaks.config.sources.remove.source": "Remove %s"
+    "bettercloaks.config.sources.remove.source": "Remove %s",
+    "bettercloaks.source.local": "Local cape"
 }

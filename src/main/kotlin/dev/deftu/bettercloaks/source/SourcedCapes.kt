@@ -9,6 +9,7 @@ import dev.deftu.bettercloaks.core.source.CapeLoader
 import dev.deftu.bettercloaks.core.source.CapeProfile
 import dev.deftu.bettercloaks.core.source.CapeResult
 import dev.deftu.bettercloaks.core.source.CapeSources
+import dev.deftu.bettercloaks.core.source.LocalSource
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.AbstractClientPlayer
@@ -41,6 +42,7 @@ object SourcedCapes {
 
     private val players = HashMap<UUID, PlayerCapes>()
     private var ticks = 0L
+    private var localRevision = 0
     private var upload: CapeUpload? = null
     private var uploads = 0
 
@@ -68,6 +70,8 @@ object SourcedCapes {
 
             val cape = capes.capes[source]
             if (cape != null) {
+                // A failed refetch leaves the old cape up.
+                if (capes.status[source] == PlayerCapes.FAILED) request(capes, source)
                 capes.shown = cape
                 return cape.skin(original)
             }
@@ -122,7 +126,9 @@ object SourcedCapes {
     private fun track(player: AbstractClientPlayer): PlayerCapes? {
         val uuid = player.uuid
         // Servers give NPCs non-account UUIDs. Asking cape services about them only wastes requests.
-        if (uuid.version() != ACCOUNT_UUID_VERSION && player !== Minecraft.getInstance().player) return null
+        val local = player === Minecraft.getInstance().player
+        if (uuid.version() != ACCOUNT_UUID_VERSION && !local) return null
+        if (local) LocalSource.player = uuid
 
         //? if >=1.21.11 {
         val name = player.gameProfile.name()
@@ -137,6 +143,12 @@ object SourcedCapes {
         if (status == PlayerCapes.LOADING) return
         if ((status == PlayerCapes.MISSING || status == PlayerCapes.FAILED) && ticks < capes.retryAt[source]) return
 
+        if (source == CapeSources.LOCAL && capes.profile.uuid != LocalSource.player) {
+            capes.status[source] = PlayerCapes.MISSING
+            capes.retryAt[source] = ticks + MISSING_TICKS
+            return
+        }
+
         if (loader.load(source, capes.profile)) {
             capes.status[source] = PlayerCapes.LOADING
         } else {
@@ -150,6 +162,8 @@ object SourcedCapes {
         ticks++
 
         upload()
+        followPlayer()
+        refreshLocal()
         if (ticks % SWEEP_TICKS == 0L) sweep()
     }
 
@@ -182,6 +196,35 @@ object SourcedCapes {
         }
     }
 
+    // Another account, or a server that hands out its own UUIDs.
+    private fun followPlayer() {
+        val uuid = Minecraft.getInstance().player?.uuid ?: return
+        val last = LocalSource.player
+        if (uuid == last) return
+        LocalSource.player = uuid
+        players[uuid]?.let { it.status[CapeSources.LOCAL] = PlayerCapes.UNKNOWN }
+        val old = players[last] ?: return
+        old.shown = null
+        old.capes[CapeSources.LOCAL]?.release()
+        old.capes[CapeSources.LOCAL] = null
+        old.status[CapeSources.LOCAL] = PlayerCapes.UNKNOWN
+    }
+
+    private fun refreshLocal() {
+        val revision = LocalSource.store.revision
+        if (revision == localRevision) return
+        val capes = LocalSource.player?.let { players[it] }
+        if (capes != null) {
+            // A load already running may have read the old file, so wait for it and ask again.
+            if (capes.status[CapeSources.LOCAL] == PlayerCapes.LOADING) return
+            capes.status[CapeSources.LOCAL] = PlayerCapes.UNKNOWN
+            request(capes, CapeSources.LOCAL)
+            if (capes.status[CapeSources.LOCAL] != PlayerCapes.LOADING) return
+        }
+
+        localRevision = revision
+    }
+
     private fun receive(capes: PlayerCapes, result: CapeResult): CapeUpload? {
         val source = result.source
         val image = result.image
@@ -191,6 +234,8 @@ object SourcedCapes {
                 capes.retryAt[source] = ticks + RETRY_TICKS
             }
             image == null -> {
+                capes.capes[source]?.release()
+                capes.capes[source] = null
                 capes.status[source] = PlayerCapes.MISSING
                 capes.retryAt[source] = ticks + MISSING_TICKS
             }
