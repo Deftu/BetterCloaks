@@ -6,6 +6,8 @@ mod.description = "Makes capes move like cloth, shows capes from other cape serv
 
 deps.oneconfig = "1.12.1"
 
+publish.github = "Deftu/BetterCloaks"
+
 ["1.21.1"]
 mod.mc_compat = ">=1.21 <=1.21.1"
 mod.mc_releases = ["1.21", "1.21.1"]
