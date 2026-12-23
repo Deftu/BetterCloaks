@@ -5,4 +5,5 @@ enum class PreviewMotion {
     WALK,
     SPRINT,
     WIND,
+    FLY,
 }

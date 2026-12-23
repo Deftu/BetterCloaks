@@ -72,7 +72,11 @@ class PreviewScene(
             if (value == field) return
             field = value
             settled = null
+            dirty = true
         }
+
+    /** Whether the player glides on spread wings. */
+    val flying get() = motion == PreviewMotion.FLY && wear == PreviewWear.ELYTRA
 
     /** Posed by whoever draws the model, the way that drew it; call [posed] after it moves. */
     internal val player = PlayerModelMesh()
@@ -160,7 +164,8 @@ class PreviewScene(
 
     /** Points [into] at this scene from a view [width] × [height] pixels big. */
     fun camera(into: ViewProjection, width: Float, height: Float) {
-        into.set(yaw, pitch, minOf(width, height) / VIEW_SIZE * zoom, width, height, TARGET_Y, TARGET_Z)
+        val pixelsPerUnit = minOf(width, height) / (if (flying) FLY_VIEW_SIZE else VIEW_SIZE) * zoom
+        into.set(yaw, pitch, pixelsPerUnit, width, height, TARGET_Y, TARGET_Z)
     }
 
     /** Outlines the brush at texel ([x], [y]) on the model; [x] = [Int.MIN_VALUE] for none. */
@@ -186,7 +191,7 @@ class PreviewScene(
     }
 
     fun advance(dt: Float) {
-        if (wear == PreviewWear.ELYTRA && elytra.pose(fitElytra())) dirty = true
+        if (wear == PreviewWear.ELYTRA && elytra.pose(fitElytra(), flying)) dirty = true
         val style = styleSource()
         var current = cloth
         if (current == null || current.cols != style.cols || current.rows != style.rows) {
@@ -199,7 +204,7 @@ class PreviewScene(
         time = (time + dt) % SWAY_PERIOD
         var swingTarget = 0f
         when (motion) {
-            PreviewMotion.STILL -> {
+            PreviewMotion.STILL, PreviewMotion.FLY -> {
                 calm()
                 if (settled !== style) settle(current, style)
             }
@@ -496,6 +501,9 @@ class PreviewScene(
 
         // The default view frames the cape with a little room round it, in model pixels.
         const val VIEW_SIZE = 36f
+
+        // Spread wings reach 26 pixels to either side.
+        const val FLY_VIEW_SIZE = 58f
         const val TARGET_Y = 8f
         const val TARGET_Z = 2.5f
 

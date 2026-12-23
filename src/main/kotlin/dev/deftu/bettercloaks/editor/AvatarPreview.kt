@@ -6,6 +6,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
+import dev.deftu.bettercloaks.editor.view.ElytraMesh
 import dev.deftu.bettercloaks.editor.view.PartPose
 import dev.deftu.bettercloaks.editor.view.ViewProjection
 import dev.deftu.bettercloaks.render.CapeGeometry
@@ -73,8 +74,6 @@ class AvatarPreview(private val scene: PreviewScene) : AutoCloseable {
     private val state = AvatarRenderState().apply {
         lightCoords = FULL_BRIGHT
         bodyRot = FACING_AWAY
-        elytraRotX = WING_TILT
-        elytraRotZ = -WING_TILT
     }
     private val ownSkin = mc.skinManager.get(mc.gameProfile)
     private val defaultSkin = DefaultPlayerSkin.get(mc.user.profileId)
@@ -169,6 +168,10 @@ class AvatarPreview(private val scene: PreviewScene) : AutoCloseable {
         }
 
         state.showCape = scene.wear == PreviewWear.CAPE
+        // Vanilla only leans the body forward once it has been gliding for a while, which this never says it has.
+        state.isFallFlying = scene.flying
+        state.elytraRotX = if (scene.flying) ElytraMesh.GLIDE_PITCH else ElytraMesh.TILT
+        state.elytraRotZ = if (scene.flying) -ElytraMesh.GLIDE_ROLL else -ElytraMesh.TILT
         state.walkAnimationPos = scene.stride / WALK_RATE
         state.walkAnimationSpeed = scene.swingAmount
         val current = submission?.takeIf { it.geometry === geometry } ?: CapeSubmission(geometry).also { submission = it }
@@ -273,9 +276,6 @@ class AvatarPreview(private val scene: PreviewScene) : AutoCloseable {
 
         // HumanoidModel swings limbs by cos(walkAnimationPos * 0.6662).
         const val WALK_RATE = 0.6662f
-
-        // An elytra at rest, as vanilla's ElytraAnimationState leaves it on a standing player.
-        const val WING_TILT = (PI / 12).toFloat()
 
         // Far enough either side of the target, in model pixels, for anything the cloth can reach.
         const val DEPTH_RANGE = 48f

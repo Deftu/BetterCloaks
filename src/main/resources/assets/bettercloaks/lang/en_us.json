@@ -274,6 +274,7 @@
     "bettercloaks.editor.motion.walk": "Walk",
     "bettercloaks.editor.motion.sprint": "Sprint",
     "bettercloaks.editor.motion.wind": "Wind",
+    "bettercloaks.editor.motion.fly": "Fly",
     "bettercloaks.editor.body": "Body",
     "bettercloaks.editor.body.opacity": "Body opacity",
     "bettercloaks.editor.body.value": "%s%%",

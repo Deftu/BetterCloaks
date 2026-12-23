@@ -3,8 +3,8 @@ package dev.deftu.bettercloaks.editor.view
 import dev.deftu.bettercloaks.core.elytra.ElytraFit
 
 /**
- * Vanilla's elytra folded at rest on a standing player, in body space, textured from the cape
- * layout. At rest each wing reaches past the spine and into the torso, so what another part hides is
+ * Vanilla's elytra folded at rest on a standing player or spread to glide, in body space, textured
+ * from the cape layout. At rest each wing reaches past the spine and into the torso, so what another part hides is
  * cut away to keep the hover outline off it.
  */
 class ElytraMesh {
@@ -15,17 +15,22 @@ class ElytraMesh {
     private var faces: FacePool? = null
 
     init {
-        pose(false)
+        pose(fitted = false, flying = false)
     }
 
-    /** Seats the wings as the game does with [ElytraFit] on or off; false when nothing changed. */
-    fun pose(fitted: Boolean): Boolean {
+    /** Seats the wings as the game does with [ElytraFit] on or off, which spread wings never use; false when nothing changed. */
+    fun pose(fitted: Boolean, flying: Boolean): Boolean {
+        if (flying) return place(WING_X, 0f, LAYER_Z, GLIDE_PITCH, GLIDE_ROLL)
         val x = if (fitted) WING_X + ElytraFit.SPREAD else WING_X
         val y = if (fitted) ElytraFit.DROP else 0f
         val z = if (fitted) LAYER_Z - ElytraFit.PULL else LAYER_Z
         val tilt = if (fitted) TILT - ElytraFit.TUCK else TILT
-        if (!left.set(x, y, z, tilt, 0f, -TILT)) return false
-        right.set(-x, y, z, tilt, 0f, TILT)
+        return place(x, y, z, tilt, TILT)
+    }
+
+    private fun place(x: Float, y: Float, z: Float, pitch: Float, roll: Float): Boolean {
+        if (!left.set(x, y, z, pitch, 0f, -roll)) return false
+        right.set(-x, y, z, pitch, 0f, roll)
         faces = null
         return true
     }
@@ -60,16 +65,22 @@ class ElytraMesh {
     }
 
     @Suppress("MagicNumber") // vanilla's ElytraModel boxes
-    private companion object {
-        const val WING_X = 5f
+    internal companion object {
+        /** How vanilla holds each wing in a level glide. */
+        const val GLIDE_PITCH = (Math.PI / 9).toFloat()
+        const val GLIDE_ROLL = (Math.PI / 2).toFloat()
+
+        /** The same on a player who stands. */
+        const val TILT = (Math.PI / 12).toFloat()
+
+        private const val WING_X = 5f
 
         // WingsLayer pushes the wings 0.125 blocks back before drawing.
-        const val LAYER_Z = 2f
-        const val TILT = (Math.PI / 12).toFloat()
-        const val GROWTH = 1f
+        private const val LAYER_Z = 2f
+        private const val GROWTH = 1f
 
-        val LEFT_WING = ModelCube(22, 0, -10f, 0f, 0f, 10f, 20f, 2f, GROWTH)
-        val RIGHT_WING = ModelCube(22, 0, 0f, 0f, 0f, 10f, 20f, 2f, GROWTH, mirror = true)
-        val TORSO = ModelCube(16, 16, -4f, 0f, -2f, 8f, 12f, 4f)
+        private val LEFT_WING = ModelCube(22, 0, -10f, 0f, 0f, 10f, 20f, 2f, GROWTH)
+        private val RIGHT_WING = ModelCube(22, 0, 0f, 0f, 0f, 10f, 20f, 2f, GROWTH, mirror = true)
+        private val TORSO = ModelCube(16, 16, -4f, 0f, -2f, 8f, 12f, 4f)
     }
 }

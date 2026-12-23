@@ -220,6 +220,7 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
     fun selectWear(value: PreviewWear) {
         wear = value
         scene.wear = value
+        selectMotion(value.orStill(motion))
     }
 
     fun selectMotion(value: PreviewMotion) {
@@ -229,7 +230,7 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
 
     fun nextWear() = selectWear(PreviewWear.entries[(wear.ordinal + 1) % PreviewWear.entries.size])
 
-    fun nextMotion() = selectMotion(PreviewMotion.entries[(motion.ordinal + 1) % PreviewMotion.entries.size])
+    fun nextMotion() = selectMotion(wear.motions[(motion.ordinal + 1) % wear.motions.size])
 
     fun resetViews() {
         scene.resetView()

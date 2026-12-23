@@ -36,7 +36,7 @@ fun ModelPanel(state: EditorState, modifier: Modifier = Modifier) {
         }
 
         WearChips(state.wear, state::selectWear, Modifier.align(Alignment.TopStart).padding(8.dp))
-        MotionChips(state.motion, state::selectMotion, Modifier.align(Alignment.TopEnd).padding(8.dp))
+        MotionChips(state.wear, state.motion, state::selectMotion, Modifier.align(Alignment.TopEnd).padding(8.dp))
         Row(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),

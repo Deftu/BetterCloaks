@@ -48,6 +48,7 @@ class PlayerModel : PreviewSource {
     fun selectWear(value: PreviewWear) {
         wear = value
         scene.wear = value
+        selectMotion(value.orStill(motion))
     }
 
     fun selectMotion(value: PreviewMotion) {

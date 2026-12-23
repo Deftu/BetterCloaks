@@ -48,7 +48,7 @@ fun PlayerPane(model: EditorModel, modifier: Modifier = Modifier) {
     Box(modifier.cardSurface(hoverGlow = false, border = CardBorder.Solid)) {
         PlayerPreview(player.scene, player, player.frame::longValue, Modifier.fillMaxSize().turnable(player.scene))
         WearChips(player.wear, player::selectWear, Modifier.align(Alignment.TopStart).padding(8.dp))
-        MotionChips(player.motion, player::selectMotion, Modifier.align(Alignment.TopEnd).padding(8.dp))
+        MotionChips(player.wear, player.motion, player::selectMotion, Modifier.align(Alignment.TopEnd).padding(8.dp))
         Text(
             tr("bettercloaks.optifine.preview.hint"),
             Modifier.align(Alignment.BottomStart).padding(10.dp),

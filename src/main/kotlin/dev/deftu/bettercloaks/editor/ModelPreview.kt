@@ -69,7 +69,7 @@ class ModelPreview(private val scene: PreviewScene, private val source: PreviewS
         val pixels = source.skin ?: return false
         skin.update(pixels.argb, SkinPixels.SIZE, SkinPixels.SIZE, 0)
         val model = model(pixels.slim)
-        if (scene.player.walk(scene.stride, scene.swingAmount, pixels.slim)) scene.posed()
+        if (scene.player.walk(scene.stride, scene.swingAmount, pixels.slim, scene.flying)) scene.posed()
         pose(model)
         begin(view, width.toFloat(), height.toFloat())
         val opacity = scene.bodyOpacity
@@ -101,6 +101,7 @@ class ModelPreview(private val scene: PreviewScene, private val source: PreviewS
 
     private fun pose(model: PreviewModel) {
         val parts = scene.player.parts
+        copy(parts[0], model.head, model.hat)
         copy(parts[2], model.rightArm, model.rightSleeve)
         copy(parts[3], model.leftArm, model.leftSleeve)
         copy(parts[4], model.rightLeg, model.rightPants)

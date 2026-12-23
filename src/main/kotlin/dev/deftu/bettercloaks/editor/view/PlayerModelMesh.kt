@@ -21,13 +21,14 @@ class PlayerModelMesh {
 
     /**
      * Poses the limbs as vanilla's `HumanoidModel` does for a walk at phase [stride] (radians)
-     * swinging by [swing], on a model that has just appeared (arm bob at its start). False when
-     * nothing moved.
+     * swinging by [swing], on a model that has just appeared (arm bob at its start). When [flying],
+     * the head is up as in a glide. False when nothing moved.
      */
-    fun walk(stride: Float, swing: Float, slim: Boolean): Boolean {
+    fun walk(stride: Float, swing: Float, slim: Boolean, flying: Boolean): Boolean {
         val armY = if (slim) SLIM_ARM_Y else ARM_Y
         val step = cos(stride) * swing
-        var moved = rightArm.set(-ARM_X, armY, 0f, -step, 0f, ARM_BOB)
+        var moved = head.set(0f, 0f, 0f, if (flying) GLIDE_HEAD else 0f, 0f, 0f)
+        moved = rightArm.set(-ARM_X, armY, 0f, -step, 0f, ARM_BOB) || moved
         moved = leftArm.set(ARM_X, armY, 0f, step, 0f, -ARM_BOB) || moved
         moved = rightLeg.set(-LEG_X, LEG_Y, 0f, step * LEG_SWING, LEG_TURN, LEG_TURN) || moved
         return leftLeg.set(LEG_X, LEG_Y, 0f, -step * LEG_SWING, -LEG_TURN, -LEG_TURN) || moved
@@ -61,6 +62,7 @@ class PlayerModelMesh {
         const val LEG_SWING = 1.4f
         const val LEG_TURN = 0.005f
         const val ARM_BOB = 0.1f
+        const val GLIDE_HEAD = (-Math.PI / 4).toFloat()
 
         //? if >=1.21 {
         const val SLIM_ARM_Y = 2f
