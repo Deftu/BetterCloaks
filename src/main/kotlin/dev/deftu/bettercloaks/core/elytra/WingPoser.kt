@@ -18,8 +18,8 @@ internal class WingPoser {
         val tuck = min(1f, feel.tuck) * movement.dive * movement.glide
         val spread = movement.spread * movement.glide * (1f - tuck)
         tuck(tuck)
-        lift(inputs, feel.lift)
-        open(inputs, movement, feel)
+        val opened = open(inputs, movement, feel)
+        lift(inputs, min(1f, feel.lift) * (1f - opened))
         flap(movement.beat, feel.flap * spread)
 
         val bank = WingEase.limit(movement.turn / FULL_BANK_TURN, 1f) * feel.bank * spread * BANK_PITCH
@@ -32,23 +32,26 @@ internal class WingPoser {
         roll = WingEase.mix(roll, TUCKED_ROLL, amount)
     }
 
+    // Lifting tips open wings in over the spine, where they'd cut through each other.
     private fun lift(inputs: WingInputs, amount: Float) {
         val lift = ElytraFit.folded(inputs.roll) * min(1f, inputs.walkSpeed) * (1f - inputs.glide) * (1f - inputs.swim) * amount
         pitch += lift * LIFT_PITCH
         yaw += lift * LIFT_YAW
     }
 
-    private fun open(inputs: WingInputs, movement: WingMovement, feel: WingFeel) {
+    /** From 0 to 1, how far it opened them. */
+    private fun open(inputs: WingInputs, movement: WingMovement, feel: WingFeel): Float {
         val held = feel.restOpen * movement.hold
         val breathing = feel.idle * movement.breathing
         val aloft = movement.aloft * (1f - movement.glide) * (1f - inputs.swim)
         val falling = max(0f, aloft)
         val wobble = max(0f, -aloft) * feel.fallOpen
 
-        val open = held + max(0f, feel.fallOpen - held) * falling + breathing * BREATH_OPEN
-        roll = WingEase.mix(roll, min(roll, -WingPose.SPREAD_ROLL), min(1f, open))
+        val open = (held + max(0f, feel.fallOpen - held) * falling + breathing * BREATH_OPEN).coerceIn(0f, 1f)
+        roll = WingEase.mix(roll, min(roll, -WingPose.SPREAD_ROLL), open)
         roll += min(wobble * WOBBLE_ROLL, max(0f, -roll) * 0.5f)
         pitch += held * HELD_PITCH + breathing * BREATH_PITCH + aloft * feel.fallOpen * AIR_PITCH
+        return open
     }
 
     private fun flap(beat: WingBeat, amount: Float) {
