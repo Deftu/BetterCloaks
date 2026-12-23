@@ -87,7 +87,7 @@ class LocalCapeStore(private val dir: Path) {
             return null
         }
 
-        CapeFetch(png, frameMillis = readFrameMillis())
+        CapeFetch(png, frameMillis = readFrameMillis(), maxPixels = LocalCape.MAX_PIXELS)
     }
 
     private fun readFrameMillis(): Int {
@@ -104,7 +104,7 @@ class LocalCapeStore(private val dir: Path) {
     }
 
     private fun toCape(png: ByteArray, frameMillis: Int): LocalCape? {
-        val image = CapeImages.decode(png) ?: return null
+        val image = CapeImages.decode(png, maxPixels = LocalCape.MAX_PIXELS) ?: return null
         return fit(image, frameMillis)
     }
 

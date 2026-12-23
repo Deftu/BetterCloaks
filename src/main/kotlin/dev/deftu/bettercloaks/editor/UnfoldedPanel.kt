@@ -18,6 +18,8 @@ import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.cardSurface
 import org.polyfrost.design.ui.theme.PolyTheme
 
@@ -56,6 +58,19 @@ fun UnfoldedPanel(state: EditorState, modifier: Modifier = Modifier) {
                 size = ControlSize.Compact,
                 contentDescription = editorText("bettercloaks.editor.mirrorFrontBack.description"),
             )
+            ClipButtons(state)
         }
     }
+}
+
+@Composable
+private fun ClipButtons(state: EditorState) {
+    ClipButton(EditorHotkey.COPY, state::copy, enabled = state.document != null)
+    ClipButton(EditorHotkey.PASTE, state::paste, enabled = state.canPaste)
+    if (state.frameCount.intValue > 1) ClipButton(EditorHotkey.PASTE_ON_ALL, state::pasteOnAllFrames, enabled = state.canPaste)
+}
+
+@Composable
+private fun ClipButton(hotkey: EditorHotkey, onClick: () -> Unit, enabled: Boolean) {
+    TooltipBox(hotkey.hint) { TextButton(editorText(hotkey.text), onClick, size = ControlSize.Compact, enabled = enabled) }
 }

@@ -46,7 +46,7 @@ private typealias PreviewModel = PlayerModel
  * The editor's player drawn straight from vanilla's player model, as this version's player
  * renderer needs a real entity in a world. The scene poses the limbs and the model copies them.
  ^/
-class ModelPreview(private val scene: PreviewScene, private val textures: EditorTextures) : AutoCloseable {
+class ModelPreview(private val scene: PreviewScene, private val source: PreviewSource) : AutoCloseable {
     private val mc = Minecraft.getInstance()
     private val skin = PreviewTexture(SKIN_PATH)
     private val matrix = FloatArray(MATRIX)
@@ -66,7 +66,7 @@ class ModelPreview(private val scene: PreviewScene, private val textures: Editor
 
     @Suppress("LongParameterList", "UnusedParameter") // same frame call as the avatar renderer, which needs the target
     fun draw(target: RenderTarget, width: Int, height: Int, view: ViewProjection, geometry: CapeGeometry, capeId: TextureId): Boolean {
-        val pixels = textures.skin ?: return false
+        val pixels = source.skin ?: return false
         skin.update(pixels.argb, SkinPixels.SIZE, SkinPixels.SIZE, 0)
         val model = model(pixels.slim)
         if (scene.player.walk(scene.stride, scene.swingAmount, pixels.slim)) scene.posed()

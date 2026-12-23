@@ -8,6 +8,7 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -37,7 +38,10 @@ object LocalSkin {
     /*private const val SLIM = "slim"
     *///?}
 
-    fun load(): SkinPixels {
+    /** Never fails: without any skin to read, it completes with a blank one. */
+    fun loadAsync(): CompletableFuture<SkinPixels> = CompletableFuture.supplyAsync(::load).exceptionally { SkinPixels.blank() }
+
+    private fun load(): SkinPixels {
         val mc = Minecraft.getInstance()
         val own = try {
             own(mc)

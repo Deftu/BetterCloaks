@@ -1,16 +1,16 @@
 package dev.deftu.bettercloaks.core.source
 
+import dev.deftu.bettercloaks.core.source.CapeImage.Companion.MAX_FRAMES
+import dev.deftu.bettercloaks.core.source.CapeImage.Companion.MAX_WIDTH
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import javax.imageio.ImageIO
 
 object CapeImages {
-    private const val MAX_WIDTH = 1024
+    /** Other players' animated capes add up, so they get fewer pixels than your own. */
+    const val MAX_DOWNLOADED_PIXELS = 1 shl 23
     private const val MAX_SOURCE_WIDTH = 4096
-    private const val MAX_DECODED_WIDTH = 512
-    private const val MAX_FRAMES = 128
-    private const val MAX_PIXELS = 1 shl 23
     private const val BASE_WIDTH = 64
     private const val BASE_HEIGHT = 32
     private const val CROP_WIDTH = 22
@@ -18,7 +18,7 @@ object CapeImages {
     private val PNG_SIGNATURE = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
     private const val IHDR_END = 24
 
-    fun decode(png: ByteArray, cropped: Boolean = false): CapeImage? {
+    fun decode(png: ByteArray, cropped: Boolean = false, maxPixels: Int = MAX_DOWNLOADED_PIXELS): CapeImage? {
         // Read the size from the header first so a huge image is rejected before it's decoded.
         if (png.size < IHDR_END || !png.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)) return null
         val width = readInt(png, 16)
@@ -28,8 +28,8 @@ object CapeImages {
         // HD animated strips run to 1024x17920. Skipping pixels while decoding keeps them small.
         var step = 1
         // A cropped cape only lines up at whole multiples of its size, so uncrop shrinks it instead.
-        if (!cropped) while (width / step > MAX_DECODED_WIDTH) step *= 2
-        if (width.toLong() / step * (height / step) > MAX_PIXELS) return null
+        if (!cropped) while (width / step > MAX_WIDTH || width / step > BASE_WIDTH && pixels(width, height, step) > maxPixels) step *= 2
+        if (pixels(width, height, step) > maxPixels) return null
 
         val image = read(png, step) ?: return null
         val argb = ImagePixels.argb(image)
@@ -104,6 +104,8 @@ object CapeImages {
 
         return CapeImage(canvasWidth, canvasHeight, listOf(canvas))
     }
+
+    private fun pixels(width: Int, height: Int, step: Int): Long = width.toLong() / step * (height / step)
 
     private fun readInt(bytes: ByteArray, offset: Int): Int =
         (bytes[offset].toInt() and 0xFF shl 24) or

@@ -1,6 +1,13 @@
 package dev.deftu.bettercloaks.core.editor
 
 internal object PixelScaling {
+    /** Scales to exactly [dw] × [dh]. Enlarging keeps pixel art sharp, shrinking averages. */
+    fun fit(src: IntArray, sw: Int, sh: Int, dw: Int, dh: Int): IntArray {
+        val dst = IntArray(dw * dh)
+        if (dw >= sw && dh >= sh) nearest(src, sw, sh, dst, dw, dh) else box(src, sw, sh, dst, dw, dh)
+        return dst
+    }
+
     /** Samples each target pixel's centre, so power-of-two resizes round trip exactly. */
     fun nearest(src: IntArray, sw: Int, sh: Int, dst: IntArray, dw: Int, dh: Int) {
         for (y in 0 until dh) {

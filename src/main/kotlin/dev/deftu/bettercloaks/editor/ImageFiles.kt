@@ -1,9 +1,9 @@
 package dev.deftu.bettercloaks.editor
 
-import dev.deftu.bettercloaks.core.editor.CapeDocument
 import dev.deftu.bettercloaks.core.editor.ExifOrientation
 import dev.deftu.bettercloaks.core.editor.GifDecoder
 import dev.deftu.bettercloaks.core.editor.ImportedImage
+import dev.deftu.bettercloaks.core.local.LocalCape
 import dev.deftu.bettercloaks.core.source.ImagePixels
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
@@ -18,8 +18,10 @@ import javax.imageio.stream.ImageInputStream
 
 /** File dialogs and image reading. Every call blocks: use a worker thread. */
 object ImageFiles {
-    private const val MAX_SIDE = 4096
-    private const val MAX_PIXELS = 1 shl 24
+    private const val MAX_GIF_PIXELS = 1 shl 24
+
+    // Reading goes through every pixel of the file even when it keeps only some.
+    private const val MAX_FILE_PIXELS = 1L shl 28
     private const val DEFAULT_NAME = "cape.png"
     private const val EXTENSION = ".png"
     private val PNG = arrayOf("*.png")
@@ -66,16 +68,24 @@ object ImageFiles {
             val index = if (format == "ico") (0 until reader.getNumImages(true)).maxBy(reader::getWidth) else 0
             val width = reader.getWidth(index)
             val height = reader.getHeight(index)
-            // An exported animation is a strip of frames, far taller than any picture.
-            if (height > MAX_SIDE && !CapeDocument.isCapeLayout(width, height)) return null
-            if (width !in 1..MAX_SIDE || height < 1 || width.toLong() * height > MAX_PIXELS) return null
-            if (format == "gif") return GifDecoder.decode(reader, MAX_PIXELS)
-            val argb = ImagePixels.argb(reader.read(index))
+            if (width < 1 || height < 1 || width.toLong() * height > MAX_FILE_PIXELS) return null
+            if (format == "gif") return GifDecoder.decode(reader, MAX_GIF_PIXELS)
+            val step = step(width, height) ?: return null
+            val image = reader.read(index, reader.defaultReadParam.apply { setSourceSubsampling(step, step, 0, 0) })
+            val argb = ImagePixels.argb(image)
             val orientation = if (format == "jpeg") orientation(reader) else ExifOrientation.AS_STORED
-            return if (orientation == ExifOrientation.AS_STORED) ImportedImage(width, height, listOf(argb)) else ExifOrientation.apply(orientation, width, height, argb)
+            if (orientation == ExifOrientation.AS_STORED) return ImportedImage(image.width, image.height, listOf(argb))
+            return ExifOrientation.apply(orientation, image.width, image.height, argb)
         } finally {
             reader.dispose()
         }
+    }
+
+    /** Reads every how many-th pixel of a huge image. Null for a strip that would lose its frame size that way. */
+    private fun step(width: Int, height: Int): Int? {
+        var step = 1
+        while ((width / step).toLong() * (height / step) > LocalCape.MAX_PIXELS) step *= 2
+        return step.takeIf { !ImportedImage.isTexture(width, height) || width / 2 % step == 0 }
     }
 
     private fun orientation(reader: ImageReader): Int {

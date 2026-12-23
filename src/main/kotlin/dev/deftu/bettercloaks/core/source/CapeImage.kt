@@ -28,6 +28,8 @@ class CapeImage(val width: Int, val height: Int, val frames: List<IntArray>) {
 
     companion object {
         const val BASE_WIDTH = 64
+        const val MAX_WIDTH = 1024
+        const val MAX_FRAMES = 256
         private const val CAPE_WIDTH = 22
         private const val CAPE_HEIGHT = 17
         private const val ELYTRA_X = 22

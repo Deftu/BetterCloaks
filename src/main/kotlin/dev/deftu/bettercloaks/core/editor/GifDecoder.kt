@@ -1,5 +1,6 @@
 package dev.deftu.bettercloaks.core.editor
 
+import dev.deftu.bettercloaks.core.source.CapeImage
 import org.w3c.dom.Node
 import java.awt.AlphaComposite
 import java.awt.image.BufferedImage
@@ -8,8 +9,8 @@ import kotlin.math.abs
 
 /** Plays a GIF through and keeps evenly timed frames, as every frame of a cape shows for the same time. */
 object GifDecoder {
-    private const val MAX_FRAMES = 128
-    private const val MAX_SIDE = 512
+    private const val MAX_SIDE = 1024
+    private const val MAX_TOTAL_PIXELS = 1L shl 25
     private const val MAX_TIMING_ERROR = 0.34f
     private const val MILLIS_PER_DELAY = 10
 
@@ -31,10 +32,11 @@ object GifDecoder {
             val delay = frames[index].child("GraphicControlExtension")?.int("delayTime") ?: 0
             if (delay < MIN_DELAY) DEFAULT_DELAY else delay
         }
-        val shrink = maxOf(1.0, maxOf(width, height).toDouble() / MAX_SIDE)
+        val wanted = evenly(delays, CapeImage.MAX_FRAMES)
+        var shrink = maxOf(1.0, maxOf(width, height).toDouble() / MAX_SIDE)
+        while (width / shrink * (height / shrink) * wanted.size > MAX_TOTAL_PIXELS) shrink *= 2
         val outWidth = maxOf(1, (width / shrink).toInt())
         val outHeight = maxOf(1, (height / shrink).toInt())
-        val wanted = evenly(delays, MAX_FRAMES)
         val kept = arrayOfNulls<IntArray>(frames.size)
         val canvas = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
         val graphics = canvas.createGraphics()

@@ -82,7 +82,7 @@ class CapeLoader(private val sources: List<CapeSource>, private val http: CapeHt
             return null
         }
 
-        val image = fetch?.let { CapeImages.decode(it.png, it.cropped) }
+        val image = fetch?.let { CapeImages.decode(it.png, it.cropped, it.maxPixels) }
         // Something else, such as a network's sign-in page, can answer in the service's place.
         if (fetch != null && image != null && cached == null && cacheable) cache.write(source.id, profile.uuid, fetch)
         return CapeResult(

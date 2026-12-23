@@ -15,6 +15,12 @@ class CapeLayout(val width: Int) {
         PixelRect(r.x * scale, r.y * scale, r.width * scale, r.height * scale)
     }
 
+    /** Every face of the cape, without the elytra. */
+    val cape = PixelRect(0, 0, CAPE_WIDTH * scale, CAPE_HEIGHT * scale)
+
+    /** The outside of a wing, within the elytra. Both wings share it, and the right one is mirrored. */
+    val wing = PixelRect(WING_OUTSIDE_X * scale, WING_DEPTH * scale, WING_WIDTH * scale, WING_HEIGHT * scale)
+
     fun rect(face: CapeFace): PixelRect = rects[face.ordinal]
 
     fun faceAt(x: Int, y: Int): CapeFace? {
@@ -97,7 +103,11 @@ class CapeLayout(val width: Int) {
 
     private companion object {
         const val BASE_WIDTH = 64
+        const val CAPE_WIDTH = 22
+        const val CAPE_HEIGHT = 17
+        const val WING_OUTSIDE_X = 36
         const val WING_WIDTH = 10
+        const val WING_HEIGHT = 20
         const val WING_DEPTH = 2
         val WING_COLUMNS = intArrayOf(WING_DEPTH, WING_DEPTH + WING_WIDTH, WING_DEPTH * 2 + WING_WIDTH)
         val FACES = CapeFace.entries.toTypedArray()

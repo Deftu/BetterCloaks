@@ -128,7 +128,7 @@ class EditorScreen private constructor(private val state: EditorState) : OneConf
         if (event.type != KeyEventType.KeyDown || state.document == null || state.dialog != EditorDialog.NONE) return false
         val hotkey = EditorHotkey.of(event) ?: return false
         if (state.reordering) return true
-        if (state.typing && (!hotkey.command || hotkey == EditorHotkey.UNDO || hotkey == EditorHotkey.REDO)) return false
+        if (state.typing && (!hotkey.command || hotkey in EditorHotkey.TEXT)) return false
         scope.launch(start = CoroutineStart.UNDISPATCHED) { hotkey.action(state) }
         return true
     }

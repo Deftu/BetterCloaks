@@ -15,7 +15,7 @@ internal class CapeHistory(private val limitBytes: Long) {
 
     class FrameRemoved(val index: Int, val frame: IntArray) : Step(STEP_BYTES + frame.size * 4L)
 
-    class FramesReplaced(val before: List<IntArray>, val after: List<IntArray>, val millisBefore: Int, val millisAfter: Int, val index: Int) :
+    class FramesReplaced(val before: List<IntArray>, val after: List<IntArray>, val millisBefore: Int, val millisAfter: Int, val indexBefore: Int, val indexAfter: Int) :
         Step(STEP_BYTES + (before.sumOf { it.size.toLong() } + after.sumOf { it.size.toLong() }) * 4L)
 
     class FrameMoved(val from: Int, val to: Int) : Step(STEP_BYTES)

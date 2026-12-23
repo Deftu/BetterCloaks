@@ -5,16 +5,15 @@ import dev.deftu.bettercloaks.core.editor.CapeFace
 import dev.deftu.bettercloaks.editor.view.LocalSkin
 import dev.deftu.bettercloaks.editor.view.SkinPixels
 import java.util.IdentityHashMap
-import java.util.concurrent.CompletableFuture
 
 /**
  * What the editor draws: the bitmap of the frame being edited, the frame the 3D view shows and a
  * thumbnail per frame. The edited frame is filled (and so uploaded) as soon as it changes, so
  * painting shows at once; thumbnails wait for a UI frame with no other fill and no stroke in progress.
  */
-class EditorTextures {
+class EditorTextures : PreviewSource {
     val canvas = CapeBitmap(MIN_WIDTH)
-    private val skinLoad = CompletableFuture.supplyAsync(LocalSkin::load).exceptionally { SkinPixels.blank() }
+    private val skinLoad = LocalSkin.loadAsync()
     private val thumbnails = IdentityHashMap<IntArray, CapeBitmap>()
     private var known = arrayOfNulls<IntArray>(0)
 
@@ -22,15 +21,13 @@ class EditorTextures {
     private var playMillis = 0.0
 
     /** The frame the 3D view shows: the edited one, or the playing one while [animate] is on. */
-    var shown: IntArray? = null
+    override var shown: IntArray? = null
         private set
 
-    /** Moves whenever [shown] changes or its pixels may have. */
-    var shownVersion = 0
+    override var shownVersion = 0
         private set
 
-    /** The local player's skin, once it has loaded. */
-    val skin: SkinPixels? get() = skinLoad.getNow(null)
+    override val skin: SkinPixels? get() = skinLoad.getNow(null)
 
     /** Plays the animation in the 3D view; otherwise it shows the frame being edited. */
     var animate = false

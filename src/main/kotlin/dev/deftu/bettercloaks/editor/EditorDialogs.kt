@@ -18,18 +18,7 @@ import org.polyfrost.design.ui.components.TextButton
 fun EditorDialogs(state: EditorState, onSaveAndLeave: () -> Unit, onLeave: () -> Unit, modifier: Modifier = Modifier) {
     when (state.dialog) {
         EditorDialog.NONE -> Unit
-        EditorDialog.IMPORT -> ModalDialog(
-            state::dismissDialog,
-            modifier,
-            title = { DialogTitle(editorText("bettercloaks.editor.import.choice.title")) },
-            buttons = {
-                TextButton(editorText("bettercloaks.editor.cancel"), state::dismissDialog, style = ControlStyle.Ghost)
-                TextButton(editorText("bettercloaks.editor.import.front"), { state.confirmImport(false) })
-                TextButton(editorText("bettercloaks.editor.import.layout"), { state.confirmImport(true) }, style = ControlStyle.Primary)
-            },
-        ) {
-            Text(editorText("bettercloaks.editor.import.choice.text"))
-        }
+        EditorDialog.IMPORT -> state.pendingImport?.let { ImportDialog(it, state.wear, state::confirmImport, state::dismissDialog, modifier) }
         EditorDialog.LEAVE -> ModalDialog(
             state::dismissDialog,
             modifier,

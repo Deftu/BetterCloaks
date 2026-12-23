@@ -8,17 +8,17 @@ import dev.deftu.bettercloaks.editor.view.ViewProjection
 import dev.deftu.bettercloaks.render.CapeGeometry
 
 /**
- * Draws the editor's player with the game's own renderer: vanilla's model, skin, lighting and
- * elytra, and Better Cloaks' cape renderer fed the editor's cloth and frame. Built by hand, so it
+ * Draws the previewed player with the game's own renderer: vanilla's model, skin, lighting and
+ * elytra, and Better Cloaks' cape renderer fed the scene's cloth and the source's texture. Built by hand, so it
  * needs no world. The scene's limb poses always match what was drawn, so hits land on it.
  */
-class PreviewRenderer(private val scene: PreviewScene, private val textures: EditorTextures) : AutoCloseable {
+class PreviewRenderer(private val scene: PreviewScene, private val source: PreviewSource) : AutoCloseable {
     private val view = ViewProjection()
     private val cape = PreviewTexture(CAPE_PATH)
     //? if >=1.21.11 {
     private val player = AvatarPreview(scene)
     //?} else {
-    /*private val player = ModelPreview(scene, textures)
+    /*private val player = ModelPreview(scene, source)
     *///?}
     private var geometry: CapeGeometry? = null
 
@@ -26,12 +26,12 @@ class PreviewRenderer(private val scene: PreviewScene, private val textures: Edi
     val render: (RenderTarget, Int, Int) -> Boolean = ::render
 
     private fun render(target: RenderTarget, width: Int, height: Int): Boolean {
-        val frame = textures.shown ?: return false
+        val frame = source.shown ?: return false
         val frameWidth = scene.frameWidth
         if (frameWidth <= 0) return false
         scene.step()
         val cloth = scene.cloth ?: return false
-        cape.update(frame, frameWidth, frame.size / frameWidth, textures.shownVersion)
+        cape.update(frame, frameWidth, frame.size / frameWidth, source.shownVersion)
         scene.camera(view, width.toFloat(), height.toFloat())
         return player.draw(target, width, height, view, geometry(cloth), cape.id)
     }

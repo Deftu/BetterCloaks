@@ -19,16 +19,12 @@ import org.polyfrost.design.ui.components.CardBorder
 import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.design.ui.components.SegmentedChips
 import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.cardSurface
 import org.polyfrost.design.ui.theme.PolyTheme
 import kotlin.math.roundToInt
-
-private val WEARS = PreviewWear.entries.toList()
-private val MOTIONS = PreviewMotion.entries.toList()
 
 /** The paintable player model, with what it wears, how it moves and the view controls laid over it. */
 @Composable
@@ -39,22 +35,8 @@ fun ModelPanel(state: EditorState, modifier: Modifier = Modifier) {
             Text(editorText("bettercloaks.editor.loading"), Modifier.align(Alignment.Center), color = PolyTheme.current.textColorSecondary)
         }
 
-        SegmentedChips(
-            WEARS,
-            state.wear,
-            state::selectWear,
-            Modifier.align(Alignment.TopStart).padding(8.dp),
-            label = ::wearName,
-            size = ControlSize.Compact,
-        )
-        SegmentedChips(
-            MOTIONS,
-            state.motion,
-            state::selectMotion,
-            Modifier.align(Alignment.TopEnd).padding(8.dp),
-            label = ::motionName,
-            size = ControlSize.Compact,
-        )
+        WearChips(state.wear, state::selectWear, Modifier.align(Alignment.TopStart).padding(8.dp))
+        MotionChips(state.motion, state::selectMotion, Modifier.align(Alignment.TopEnd).padding(8.dp))
         Row(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -104,16 +86,4 @@ private fun BodyOpacity(state: EditorState, modifier: Modifier = Modifier) {
             )
         }
     }
-}
-
-private fun wearName(wear: PreviewWear) = when (wear) {
-    PreviewWear.CAPE -> editorText("bettercloaks.editor.wear.cape")
-    PreviewWear.ELYTRA -> editorText("bettercloaks.editor.wear.elytra")
-}
-
-private fun motionName(motion: PreviewMotion) = when (motion) {
-    PreviewMotion.STILL -> editorText("bettercloaks.editor.motion.still")
-    PreviewMotion.WALK -> editorText("bettercloaks.editor.motion.walk")
-    PreviewMotion.SPRINT -> editorText("bettercloaks.editor.motion.sprint")
-    PreviewMotion.WIND -> editorText("bettercloaks.editor.motion.wind")
 }

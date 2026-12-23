@@ -45,6 +45,9 @@ enum class EditorHotkey(
     ADD_FRAME(Group.FRAMES, "bettercloaks.editor.frame.add", Key.N, "N", action = { addFrame() }),
     DUPLICATE_FRAME(Group.FRAMES, "bettercloaks.editor.frame.duplicate", Key.D, "D", action = { duplicateFrame() }),
     DELETE_FRAME(Group.FRAMES, "bettercloaks.editor.frame.delete", Key.Delete, "bettercloaks.key.delete", shift = true, action = { deleteFrame() }),
+    COPY(Group.FRAMES, "bettercloaks.editor.copy", Key.C, "C", command = true, action = { copy() }),
+    PASTE(Group.FRAMES, "bettercloaks.editor.paste", Key.V, "V", command = true, action = { paste() }),
+    PASTE_ON_ALL(Group.FRAMES, "bettercloaks.editor.pasteOnAll", Key.V, "V", command = true, shift = true, action = { pasteOnAllFrames() }),
     PLAY(Group.FRAMES, "bettercloaks.editor.animate", Key.P, "P", action = { if (frameCount.intValue > 1) toggleAnimate() }),
 
     UNDO(Group.FILE, "bettercloaks.editor.undo", Key.Z, "Z", command = true, action = { undo() }),
@@ -76,6 +79,9 @@ enum class EditorHotkey(
     }
 
     companion object {
+        /** These belong to a text field while one is being typed in. */
+        val TEXT = setOf(UNDO, REDO, COPY, PASTE)
+
         private val MAC = System.getProperty("os.name").startsWith("Mac")
 
         fun of(event: KeyEvent): EditorHotkey? {

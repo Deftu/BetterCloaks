@@ -9,11 +9,14 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import dev.deftu.bettercloaks.core.editor.CapeClip
 import dev.deftu.bettercloaks.core.editor.CapeDocument
 import dev.deftu.bettercloaks.core.editor.CapeFace
+import dev.deftu.bettercloaks.core.editor.CapeImporter
 import dev.deftu.bettercloaks.core.editor.CapePainter
 import dev.deftu.bettercloaks.core.editor.CapeSelection
 import dev.deftu.bettercloaks.core.editor.CapeTool
+import dev.deftu.bettercloaks.core.editor.ImportTarget
 import dev.deftu.bettercloaks.core.editor.ImportedImage
 import dev.deftu.bettercloaks.core.editor.PixelRect
 import dev.deftu.bettercloaks.core.local.LocalCape
@@ -84,12 +87,20 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
     /** Moves when frames are added, removed, moved or replaced. */
     val frames = mutableIntStateOf(0)
 
+    /** What was copied last, or null before the first copy. */
+    private var clip by mutableStateOf<CapeClip?>(null)
+    private var clipWear = PreviewWear.CAPE
+    val canPaste get() = clip != null
+
     var saveStatus by mutableStateOf(SaveStatus.IDLE)
         private set
     var dialog by mutableStateOf(EditorDialog.NONE)
     var fileDialogOpen by mutableStateOf(false)
         private set
-    private var pendingImport: ImportedImage? = null
+
+    /** The image the import dialog asks about. */
+    var pendingImport: ImportedImage? = null
+        private set
     private var pendingWidth = 0
 
     private var saved: LocalCape? = null
@@ -98,7 +109,7 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
     // The saved cape exists but couldn't be read, so saving must not replace it.
     private var unreadable = false
     private var syncedRevision = -1
-    private var last = 0L
+    private val clock = FrameClock()
 
     /** True while the frame time field has the keyboard. */
     var typing = false
@@ -154,8 +165,7 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
     }
 
     fun onFrame(now: Long) {
-        val dt = if (last == 0L) 0f else minOf((now - last) / NANOS_PER_SECOND, MAX_FRAME_SECONDS)
-        last = now
+        val dt = clock.tick(now)
         scene.queue(dt)
         val doc = document
         val painter = painter
@@ -353,6 +363,30 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         selection?.nudge(dx, dy)
     }
 
+    /** Copies the selection, or the whole cape or elytra when nothing is selected. */
+    fun copy() {
+        val doc = document ?: return
+        val area = selected ?: if (wear == PreviewWear.ELYTRA) doc.layout.rect(CapeFace.ELYTRA) else doc.layout.cape
+        clip = CapeClip.copy(doc, area)
+        clipWear = wear
+        Toasts.show(editorText("bettercloaks.editor.copied"), StatusTone.Info)
+    }
+
+    fun paste() = pasteWith { clip, doc -> clip.paste(doc) }
+
+    fun pasteOnAllFrames() = pasteWith { clip, doc ->
+        clip.pasteOnAll(doc)
+        Toasts.show(editorText("bettercloaks.editor.pastedOnAll", doc.frameCount), StatusTone.Success)
+    }
+
+    private inline fun pasteWith(paste: (CapeClip, CapeDocument) -> Unit) {
+        val doc = document ?: return
+        val copied = clip ?: return
+        settle()
+        paste(copied, doc)
+        selectWear(clipWear)
+    }
+
     fun eraseSelection() {
         selection?.erase()
     }
@@ -417,7 +451,7 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         dialog = EditorDialog.NONE
         val doc = document ?: return
         settle()
-        doc.importLayout(doc.width, doc.height, IntArray(doc.width * doc.height))
+        doc.clear()
     }
 
     /** False when the cape could not be written. */
@@ -493,21 +527,14 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
             return
         }
 
-        val layout = image.height * 2 == image.width ||
-            image.frames.size == 1 && CapeDocument.isCapeLayout(image.width, image.height) && (image.height > image.width || image.width in LocalCape.WIDTHS)
-        if (layout) {
-            pendingImport = image
-            dialog = EditorDialog.IMPORT
-        } else {
-            importImage(image, false)
-        }
+        pendingImport = image
+        dialog = EditorDialog.IMPORT
     }
 
-    fun confirmImport(asLayout: Boolean) {
-        dialog = EditorDialog.NONE
-        val image = pendingImport ?: return
-        pendingImport = null
-        importImage(image, asLayout)
+    fun confirmImport(target: ImportTarget, asTexture: Boolean) {
+        val image = pendingImport
+        dismissDialog()
+        if (image != null) importImage(image, target, asTexture)
     }
 
     fun dismissDialog() {
@@ -521,20 +548,27 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         if (unchanged()) close() else dialog = EditorDialog.LEAVE
     }
 
-    private fun importImage(image: ImportedImage, asLayout: Boolean) {
+    private fun importImage(image: ImportedImage, target: ImportTarget, asTexture: Boolean) {
         val doc = document ?: return
         settle()
-        val animated = image.frames.size > 1
-        when {
-            animated && asLayout -> doc.importLayoutAnimation(image.width, image.height, image.frames, image.frameMillis)
-            animated -> doc.importAnimation(image.width, image.height, image.frames, image.frameMillis)
-            asLayout -> doc.importLayout(image.width, image.height, image.frames[0])
-            else -> doc.importFront(image.width, image.height, image.frames[0])
+        if (!CapeImporter(doc).import(image, target, asTexture)) {
+            Toasts.show(editorText("bettercloaks.editor.import.noElytra"), StatusTone.Warning)
+            return
         }
+
+        selectWear(if (target == ImportTarget.ELYTRA) PreviewWear.ELYTRA else PreviewWear.CAPE)
+        if (target == ImportTarget.ELYTRA || !asTexture) return
         // Otherwise the next stroke would paint over the edges the image came with.
-        if (asLayout && !doc.allEdgesMatchFront()) {
+        if (!doc.allEdgesMatchFront()) {
             doc.autoEdges = false
             autoEdges = false
+        }
+
+        val frames = image.textureFrames
+        if (frames > doc.frameCount) {
+            Toasts.show(editorText("bettercloaks.editor.import.fewerFrames", doc.frameCount, frames), StatusTone.Info)
+        } else if (doc.width < minOf(image.width, LocalCape.WIDTHS.last())) {
+            Toasts.show(editorText("bettercloaks.editor.import.smaller", doc.width, doc.height), StatusTone.Info)
         }
     }
 
@@ -607,8 +641,6 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         private const val RECENT_COLOURS = 6
         private const val SOLID = 100
         private const val NOWHERE = -1
-        private const val NANOS_PER_SECOND = 1e9f
-        private const val MAX_FRAME_SECONDS = 0.1f
         private val DERIVED_EDGES = arrayOf(CapeFace.LEFT, CapeFace.RIGHT, CapeFace.TOP, CapeFace.BOTTOM)
     }
 }

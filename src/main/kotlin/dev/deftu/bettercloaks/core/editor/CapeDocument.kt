@@ -2,11 +2,10 @@ package dev.deftu.bettercloaks.core.editor
 
 import dev.deftu.bettercloaks.core.local.LocalCape
 import dev.deftu.bettercloaks.core.source.CapeImage
-import kotlin.math.roundToInt
 
 /**
- * A local cape being edited. Not thread-safe. [resize] and [importLayout] clear the undo history;
- * everything else can be undone.
+ * A local cape being edited. Not thread-safe. [resize], [clear] and importing a whole cape clear the undo
+ * history; everything else can be undone.
  *
  * [defaultElytra] is a whole texture whose elytra fills every frame that has none, so the elytra is
  * never invisible. It isn't saved: a cape without an elytra shows the game's own.
@@ -124,7 +123,7 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
             is CapeHistory.FrameAdded -> removeAt(step.index, step.index - 1)
             is CapeHistory.FrameRemoved -> insertAt(step.index, step.frame)
             is CapeHistory.FrameMoved -> move(step.to, step.from)
-            is CapeHistory.FramesReplaced -> replaceFrames(step.before, step.millisBefore, step.index)
+            is CapeHistory.FramesReplaced -> replaceFrames(step.before, step.millisBefore, step.indexBefore)
         }
 
         return true
@@ -137,122 +136,44 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
             is CapeHistory.FrameAdded -> insertAt(step.index, step.frame)
             is CapeHistory.FrameRemoved -> removeAt(step.index)
             is CapeHistory.FrameMoved -> move(step.from, step.to)
-            is CapeHistory.FramesReplaced -> replaceFrames(step.after, step.millisAfter, 0)
+            is CapeHistory.FramesReplaced -> replaceFrames(step.after, step.millisAfter, step.indexAfter)
         }
 
         return true
     }
 
-    /**
-     * Replaces every frame with an image that already has the cape layout: 2:1, or a vertical
-     * strip of 2:1 frames. A supported width (64, 128, 256 or 512) becomes the document's
-     * resolution; any other is scaled to the current one. Frames past [maxFrames] are dropped.
-     * Returns false when the image isn't laid out that way ([isCapeLayout]).
-     */
-    fun importLayout(width: Int, height: Int, argb: IntArray): Boolean {
-        if (!isCapeLayout(width, height) || argb.size != width * height) return false
-        val frameHeight = width / 2
+    /** Starts over with one blank frame. Clears the history. */
+    fun clear() = reset(width, listOf(IntArray(width * height)), frameMillis)
 
-        val target = targetWidth(width)
-        val count = minOf(height / frameHeight, LocalCape.maxFrames(target))
-        val size = width * frameHeight
-        val imported = List(count) { index ->
-            val frame = IntArray(target * target / 2)
-            if (target == width) {
-                System.arraycopy(argb, index * size, frame, 0, size)
-            } else {
-                PixelScaling.nearest(argb.copyOfRange(index * size, (index + 1) * size), width, frameHeight, frame, target, target / 2)
-            }
-            frame
-        }
-
-        replaceAll(target, imported)
-        return true
-    }
-
-    /**
-     * Scales an image to fit inside the front face of the current frame, keeping its aspect
-     * ratio, and centres it. Nearest-neighbour when enlarging keeps pixel art sharp; shrinking
-     * averages. Pixels of the front outside the fitted image are left as they are. One undo step.
-     */
-    fun importFront(width: Int, height: Int, argb: IntArray): Boolean {
-        if (width < 1 || height < 1 || argb.size != width * height) return false
-        val at = frontRect(width, height)
-        val fitted = fit(width, height, argb, at)
+    /** Writes [pixels] into the current frame at [at], as one undo step. */
+    internal fun draw(pixels: IntArray, at: PixelRect) {
         beginEdit()
         for (y in 0 until at.height) {
-            for (x in 0 until at.width) paint(at.x + x, at.y + y, fitted[y * at.width + x])
+            for (x in 0 until at.width) paint(at.x + x, at.y + y, pixels[y * at.width + x])
         }
 
         if (autoEdges) deriveEdges()
         if (editCount > 0) revision++
         finishEdit()
-        return true
     }
 
-    /**
-     * Replaces the animation with [frames], each fitted onto the front of the current frame as
-     * [importFront] does. Evenly drops frames past [maxFrames], keeping the speed. One undo step.
-     */
-    fun importAnimation(width: Int, height: Int, frames: List<IntArray>, millis: Int): Boolean {
-        if (width < 1 || height < 1 || frames.isEmpty() || frames.any { it.size != width * height }) return false
+    /** A copy of [frame] with [pixels] in it at [at]. */
+    internal fun with(frame: IntArray, pixels: IntArray, at: PixelRect): IntArray {
+        val changed = frame.copyOf()
+        for (y in 0 until at.height) System.arraycopy(pixels, y * at.width, changed, (at.y + y) * width + at.x, at.width)
+        return changed
+    }
+
+    /** Replaces every frame at the same resolution, as one undo step. */
+    internal fun replaceAnimation(replacement: List<IntArray>, millis: Int, index: Int = 0) {
         finishEdit()
-        val at = frontRect(width, height)
-        val base = this.frames[currentFrame]
-        val count = minOf(frames.size, maxFrames)
-        val imported = List(count) { index ->
-            val frame = base.copyOf()
-            val fitted = fit(width, height, frames[index * frames.size / count], at)
-            for (y in 0 until at.height) System.arraycopy(fitted, y * at.width, frame, (at.y + y) * this.width + at.x, at.width)
+        for (frame in replacement) {
             clean(frame)
             if (autoEdges) copyEdges(frame)
-            frame
         }
 
-        val time = (millis.toLong() * frames.size / count).toInt().coerceAtLeast(LocalCape.MIN_FRAME_MILLIS)
-        history.push(CapeHistory.FramesReplaced(this.frames.toList(), imported, frameMillis, time, currentFrame))
-        replaceFrames(imported, time, 0)
-        return true
-    }
-
-    /** Replaces every frame with [frames], which are whole 2:1 cape textures. Clears the history, like [importLayout]. */
-    fun importLayoutAnimation(width: Int, height: Int, frames: List<IntArray>, millis: Int): Boolean {
-        if (width < 2 || height * 2 != width || frames.isEmpty() || frames.any { it.size != width * height }) return false
-        val target = targetWidth(width)
-        val count = minOf(frames.size, LocalCape.maxFrames(target))
-        val imported = List(count) { index ->
-            val source = frames[index * frames.size / count]
-            if (target == width) source.copyOf() else IntArray(target * target / 2).also { PixelScaling.nearest(source, width, height, it, target, target / 2) }
-        }
-
-        replaceAll(target, imported)
-        frameMillis = (millis.toLong() * frames.size / count).toInt()
-        return true
-    }
-
-    private fun targetWidth(imported: Int): Int = when {
-        imported in LocalCape.WIDTHS -> imported
-        imported > LocalCape.WIDTHS.last() -> LocalCape.WIDTHS.last()
-        else -> width
-    }
-
-    private fun frontRect(width: Int, height: Int): PixelRect {
-        val front = layout.rect(CapeFace.FRONT)
-        val scale = minOf(front.width.toDouble() / width, front.height.toDouble() / height)
-        val fitWidth = (width * scale).roundToInt().coerceIn(1, front.width)
-        val fitHeight = (height * scale).roundToInt().coerceIn(1, front.height)
-        return PixelRect(front.x + (front.width - fitWidth) / 2, front.y + (front.height - fitHeight) / 2, fitWidth, fitHeight)
-    }
-
-    private fun fit(width: Int, height: Int, argb: IntArray, into: PixelRect): IntArray {
-        val fitted = IntArray(into.width * into.height)
-        if (into.width >= width && into.height >= height) {
-            PixelScaling.nearest(argb, width, height, fitted, into.width, into.height)
-        } else {
-            PixelScaling.box(argb, width, height, fitted, into.width, into.height)
-        }
-
-        return fitted
+        history.push(CapeHistory.FramesReplaced(frames.toList(), replacement, frameMillis, millis, currentFrame, index))
+        replaceFrames(replacement, millis, index)
     }
 
     /** Writes every pixel of [argb] with non-zero alpha into the current frame as one undo step. False on a size mismatch or when nothing changed. */
@@ -279,7 +200,7 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
             IntArray(newWidth * newWidth / 2).also { PixelScaling.nearest(frame, width, height, it, newWidth, newWidth / 2) }
         }
 
-        replaceAll(newWidth, resized)
+        reset(newWidth, resized, frameMillis)
         return true
     }
 
@@ -300,7 +221,7 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
         val from = CapeLayout(source.width).rect(CapeFace.ELYTRA)
         val pixels = IntArray(from.width * from.height)
         for (y in 0 until from.height) System.arraycopy(source.frames[0], (from.y + y) * source.width + from.x, pixels, y * from.width, from.width)
-        return fit(from.width, from.height, pixels, rect)
+        return PixelScaling.fit(pixels, from.width, from.height, rect.width, rect.height)
     }
 
     /** Calls [action] with each elytra pixel's index in a frame and in [elytra]. */
@@ -412,14 +333,8 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
         }
     }
 
-    // One undo step for every frame it changes.
     private fun deriveAllEdges() {
-        if (allEdgesMatchFront()) return
-        finishEdit()
-        val index = currentFrame
-        val derived = frames.map { frame -> frame.copyOf().also(::copyEdges) }
-        history.push(CapeHistory.FramesReplaced(frames.toList(), derived, frameMillis, frameMillis, index))
-        replaceFrames(derived, frameMillis, index)
+        if (!allEdgesMatchFront()) replaceAnimation(frames.map { it.copyOf() }, frameMillis, currentFrame)
     }
 
     private fun copyEdges(frame: IntArray) {
@@ -469,7 +384,8 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
         revision++
     }
 
-    private fun replaceAll(newWidth: Int, newFrames: List<IntArray>) {
+    /** Replaces everything. Clears the history. */
+    internal fun reset(newWidth: Int, newFrames: List<IntArray>, millis: Int) {
         finishEdit()
         history.clear()
         frames.clear()
@@ -484,24 +400,21 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
         }
 
         frames.forEach(::prepare)
+        frameMillis = millis
         currentFrame = 0
         revision++
     }
 
     companion object {
         /**
-         * Undo history cap. Replacing the largest animation with another takes 64 MiB, and must survive the
+         * Undo history cap. Replacing the largest animation with another takes 160 MiB, and must survive the
          * strokes that follow it.
          */
-        const val DEFAULT_HISTORY_BYTES = 128 shl 20
+        const val DEFAULT_HISTORY_BYTES = 256 shl 20
 
         internal const val BYTES_PER_PIXEL = 12
         private const val INITIAL_EDIT = 1024
         private const val ALPHA_SHIFT = 24
-
-        /** Whether an image of this size is a cape texture: 2:1, or a vertical strip of 2:1 frames. */
-        fun isCapeLayout(width: Int, height: Int): Boolean =
-            width >= 2 && width % 2 == 0 && height >= width / 2 && height % (width / 2) == 0
 
         fun blank(width: Int = 64, historyBytes: Int = DEFAULT_HISTORY_BYTES, defaultElytra: CapeImage? = null): CapeDocument {
             require(width in LocalCape.WIDTHS) { "Unsupported cape width $width" }

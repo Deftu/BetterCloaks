@@ -1,18 +1,13 @@
 package dev.deftu.bettercloaks.editor
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import org.polyfrost.compose.backend.drawPoly
-import org.polyfrost.compose.minecraft.preview.McContent
 
 /**
  * The player wearing the cape. Left button paints onto the model with the selected tool, right
@@ -72,20 +67,5 @@ fun CapePreview(state: EditorState, modifier: Modifier = Modifier) {
             }
         }
 
-    val renderer = remember(state) { PreviewRenderer(scene, state.textures) }
-    DisposableEffect(renderer) { onDispose(renderer::close) }
-    McContent(
-        input.drawWithContent {
-            drawContent()
-            if (state.frame.longValue == 0L) return@drawWithContent
-            scene.layout(size.width, size.height)
-            drawPoly(scene.submitOutline)
-        },
-        maxPx = MAX_TARGET_PX,
-        fadeInMillis = 0,
-        render = renderer.render,
-    )
+    PlayerPreview(scene, state.textures, state.frame::longValue, input)
 }
-
-// Large enough that the target always matches the panel pixel for pixel, so texels stay sharp.
-private const val MAX_TARGET_PX = 8192
