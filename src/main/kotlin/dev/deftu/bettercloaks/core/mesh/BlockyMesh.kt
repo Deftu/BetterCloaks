@@ -65,7 +65,7 @@ internal class BlockyMesh(private val quad: QuadBuilder, private val texels: Tex
         if (row == 0) {
             uv(OUTER_U, 1f, OUTER_U + TEXELS_ACROSS, 1f, OUTER_U + TEXELS_ACROSS, 0f, OUTER_U, 0f)
         } else {
-            uv(OUTER_U, vMid, OUTER_U + TEXELS_ACROSS, vMid, OUTER_U + TEXELS_ACROSS, vMid, OUTER_U, vMid)
+            seam(vMid, opensInside = lean(row - 1) < 0f)
         }
         quad.emit(-d[0], -d[1], -d[2])
 
@@ -73,9 +73,24 @@ internal class BlockyMesh(private val quad: QuadBuilder, private val texels: Tex
         if (row == TEXELS_DOWN - 1) {
             uv(BOTTOM_U, 1f, BOTTOM_U + TEXELS_ACROSS, 1f, BOTTOM_U + TEXELS_ACROSS, 0f, BOTTOM_U, 0f)
         } else {
-            uv(OUTER_U, vMid, OUTER_U + TEXELS_ACROSS, vMid, OUTER_U + TEXELS_ACROSS, vMid, OUTER_U, vMid)
+            seam(vMid, opensInside = lean(row + 1) > 0f)
         }
         quad.emit(d[0], d[1], d[2])
+    }
+
+    // How far [row] points out of the current row's outside face.
+    private fun lean(row: Int): Float {
+        val from = texels.index(0, row) * 3
+        val to = texels.index(0, row + 1) * 3
+        val pts = texels.points
+        return (pts[to] - pts[from]) * n[0] + (pts[to + 1] - pts[from + 1]) * n[1] + (pts[to + 2] - pts[from + 2]) * n[2]
+    }
+
+    // The ends of two rows only show through the gap between them, so they match the side it opens on.
+    private fun seam(v: Float, opensInside: Boolean) {
+        val left = if (opensInside) INNER_U else OUTER_U
+        val right = if (opensInside) INNER_U - TEXELS_ACROSS else OUTER_U + TEXELS_ACROSS
+        uv(left, v, right, v, right, v, left, v)
     }
 
     private val faceCorners = IntArray(4)
