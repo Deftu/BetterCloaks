@@ -1,6 +1,5 @@
 package dev.deftu.bettercloaks.optifine.screen
 
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.deftu.bettercloaks.core.banner.BannerPattern
 import dev.deftu.bettercloaks.core.banner.BannerVAlign
@@ -13,17 +12,12 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.util.ArrayDeque
-import java.util.EnumSet
 import java.util.Locale
 import javax.imageio.ImageIO
 
 /**
  * Pattern picker icons: OptiFine's render of one black layer on a white banner, cropped to the
  * cape's front. Kept on disk, apart from the cape cache and its expiry, so each pattern is fetched once.
- *
- * Fetches run one at a time, so a preview asked for meanwhile waits behind at most one icon.
- * Client thread only.
  */
 object PatternIcons {
     private const val BASE = "pa"
@@ -37,52 +31,22 @@ object PatternIcons {
         FabricLoader.getInstance().gameDir.resolve("bettercloaks").resolve("optifine-patterns")
     }
 
-    private val icons = mutableStateMapOf<BannerPattern, ImageBitmap>()
-    private val asked = EnumSet.noneOf(BannerPattern::class.java)
-    private val queue = ArrayDeque<BannerPattern>()
-    private var busy = false
+    val loader = ImageLoader(::load)
 
-    /** The icon, or null until [request] has loaded it. Reading it in composition recomposes once it arrives. */
-    fun icon(pattern: BannerPattern): ImageBitmap? = icons[pattern]
-
-    /** Loads the icon from disk, or from OptiFine, unless it was asked for already. */
-    fun request(pattern: BannerPattern) {
-        if (pattern == BannerPattern.EMPTY || pattern in icons || !asked.add(pattern)) return
-        queue.add(pattern)
-        pump()
-    }
-
-    /** Lets patterns that failed to load be asked for again, e.g. when the editor is reopened. */
-    fun retryFailed() {
-        asked.retainAll(icons.keys)
-        asked.addAll(queue)
-    }
-
-    private fun pump() {
-        if (busy) return
-        val pattern = queue.poll() ?: return
-        busy = true
-        OptiFineEditor.submit({ load(pattern) }) { bitmap ->
-            busy = false
-            if (bitmap != null) icons[pattern] = bitmap.asComposeImageBitmap()
-            pump()
-        }
-    }
-
-    private fun load(pattern: BannerPattern): PolyBitmap? {
+    private fun load(pattern: BannerPattern): ImageBitmap? {
         val file = dir.resolve(pattern.name.lowercase(Locale.ROOT) + ".png")
         val cached = try {
             if (Files.isRegularFile(file)) Files.readAllBytes(file) else null
         } catch (_: IOException) {
             null
         }
-        cached?.let(::crop)?.let { return it }
+        cached?.let(::crop)?.let { return it.asComposeImageBitmap() }
 
         val code = BASE + LAYER_COLOUR + pattern.code
         val png = OptiFineEditor.site.bannerPreview(code, FILL, FILL, BannerVAlign.SCALE.code) ?: return null
         val icon = crop(png) ?: return null
         write(file, png)
-        return icon
+        return icon.asComposeImageBitmap()
     }
 
     private fun crop(png: ByteArray): PolyBitmap? {

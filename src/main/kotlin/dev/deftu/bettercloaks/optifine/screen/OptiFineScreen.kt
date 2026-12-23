@@ -4,15 +4,12 @@ package dev.deftu.bettercloaks.optifine.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,16 +29,17 @@ class OptiFineScreen private constructor() : OneConfigComposeScreen(renderMode =
 
     @Composable
     override fun Content() {
-        Box(Modifier.fillMaxSize().background(PolyTheme.current.pageSurface).padding(16.dp), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = MAX_WIDTH).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("bettercloaks.optifine.title"), Modifier.weight(1f), style = PolyTheme.typography.titleSmall)
-                    IconButton("close", tr("bettercloaks.optifine.close"), ::dismiss)
-                }
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    PreviewPane(model, Modifier.width(PREVIEW_WIDTH).fillMaxHeight())
-                    val pane = Modifier.weight(1f).fillMaxHeight()
+        Column(Modifier.fillMaxSize().background(PolyTheme.current.pageSurface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("bettercloaks.optifine.title"), Modifier.weight(1f), style = PolyTheme.typography.titleSmall)
+                IconButton("close", tr("bettercloaks.optifine.close"), ::dismiss)
+            }
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                PlayerPane(model, Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val pane = Modifier.weight(1f).fillMaxWidth()
                     if (model.finishing) FinishPane(model, ::dismiss, pane) else EditorPane(model, pane)
+                    OpenSiteBar(model)
                 }
             }
         }
@@ -53,13 +51,11 @@ class OptiFineScreen private constructor() : OneConfigComposeScreen(renderMode =
     }
 
     companion object {
-        private val MAX_WIDTH = 860.dp
-        private val PREVIEW_WIDTH = 276.dp
-
         /** Render thread only. */
         @JvmStatic
         fun open() {
-            PatternIcons.retryFailed()
+            PatternIcons.loader.retryFailed()
+            PresetImage.loader.retryFailed()
             OneConfigScreens.display(OptiFineScreen())
         }
     }

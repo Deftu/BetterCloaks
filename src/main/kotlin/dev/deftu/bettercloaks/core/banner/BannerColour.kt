@@ -58,6 +58,8 @@ enum class BannerColour(val code: Char, val argb: Int, val optifineOnly: Boolean
     val langKey = "bettercloaks.banner.colour.${name.lowercase()}"
 
     companion object {
+        val VANILLA = entries.filter { !it.optifineOnly }
+        val OPTIFINE_ONLY = entries.filter { it.optifineOnly }
         private val byCode = arrayOfNulls<BannerColour>(128).also { table -> entries.forEach { table[it.code.code] = it } }
 
         fun byCode(code: Char): BannerColour? = byCode.getOrNull(code.code)

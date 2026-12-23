@@ -3,11 +3,10 @@ package dev.deftu.bettercloaks.optifine.screen
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.ImageBitmap
+import dev.deftu.bettercloaks.core.source.CapeImage
+import dev.deftu.bettercloaks.core.source.CapeImages
 import dev.deftu.bettercloaks.optifine.JoinResult
 import dev.deftu.bettercloaks.optifine.OptiFineEditor
-import org.polyfrost.compose.backend.asComposeImageBitmap
-import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 
 /** The OptiFine editor's state. Client thread only. */
@@ -26,9 +25,9 @@ class EditorModel {
     var errorKey: String? by mutableStateOf(null)
         private set
 
-    var preview: ImageBitmap? by mutableStateOf(null)
-        private set
+    val player = PlayerModel()
 
+    /** The design the player wears, null before the first one has loaded. */
     var previewKey: PreviewKey? by mutableStateOf(null)
         private set
 
@@ -76,14 +75,19 @@ class EditorModel {
     }
 
     private fun render(key: PreviewKey) {
-        OptiFineEditor.submit({ fetch(key)?.let(PolyBitmap::decode) }) { bitmap ->
-            if (closed) return@submit
-            failedPreview = if (bitmap == null) key else null
-            if (previews.finished(key, bitmap != null) && bitmap != null) {
-                preview = bitmap.asComposeImageBitmap()
-                previewKey = key
-            }
+        val preset = (key as? PreviewKey.Preset)?.let { PresetImage.loader[it.preset] }
+        if (preset != null) {
+            show(key, preset.cape)
+        } else {
+            OptiFineEditor.submit({ fetch(key)?.let { CapeImages.decode(it) } }) { cape -> if (!closed) show(key, cape) }
         }
+    }
+
+    private fun show(key: PreviewKey, cape: CapeImage?) {
+        failedPreview = if (cape == null) key else null
+        if (!previews.finished(key, cape != null) || cape == null) return
+        player.show(cape)
+        previewKey = key
     }
 
     private fun fetch(key: PreviewKey): ByteArray? = when (key) {
