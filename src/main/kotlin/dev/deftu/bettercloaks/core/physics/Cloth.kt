@@ -26,6 +26,9 @@ class Cloth(val cols: Int, val rows: Int) {
     private val spacingY = HEIGHT / (rows - 1)
     private val normals = FloatArray(count * 3)
 
+    // Extra share of the air each column catches when billowing: positive in the middle, negative at the edges, 0 overall.
+    private val billowShare = FloatArray(cols)
+
     private val constraintA: IntArray
     private val constraintB: IntArray
     private val restLength: FloatArray
@@ -39,6 +42,14 @@ class Cloth(val cols: Int, val rows: Int) {
     private var bodyYawRate = 0f
 
     init {
+        for (i in 0 until cols) {
+            val across = 2f * i / (cols - 1) - 1f
+            billowShare[i] = 1f - across * across
+        }
+
+        val mean = billowShare.average().toFloat()
+        for (i in 0 until cols) billowShare[i] = (billowShare[i] - mean) * BILLOW_GAIN
+
         val a = ArrayList<Int>()
         val b = ArrayList<Int>()
         val kinds = ArrayList<Byte>()
@@ -55,7 +66,7 @@ class Cloth(val cols: Int, val rows: Int) {
                 link(i, j, i, j + 1, STRUCTURAL)
                 link(i, j, i + 1, j + 1, SHEAR)
                 link(i + 1, j, i, j + 1, SHEAR)
-                link(i, j, i + 2, j, BEND)
+                link(i, j, i + 2, j, BEND_ACROSS)
                 link(i, j, i, j + 2, BEND)
             }
         }
@@ -174,6 +185,7 @@ class Cloth(val cols: Int, val rows: Int) {
         val feel = style.feel
         val water = inputs.submersion
         wavePhase = (wavePhase + STEP * feel.waveSpeed * wet(WATER_WAVE_SPEED, water)) % 1.0
+        if (feel.turnLag > 0f) lagBehindTurn(-bodyYawRate * feel.turnLag * STEP)
         pinTopRow()
 
         val h2 = STEP * STEP
@@ -187,10 +199,13 @@ class Cloth(val cols: Int, val rows: Int) {
         val waveK = if (feel.waveLength > 0f) TAU / feel.waveLength else 0f
         val waving = feel.waveAmplitude != 0f
         val keep = feel.keep * wet(WATER_KEEP, water)
-        val drag = (1f - feel.follow) * DRAG * wet(WATER_DRAG, water) * h2
+        val evenDrag = (1f - feel.follow) * DRAG * wet(WATER_DRAG, water) * h2
+        val gust = inputs.windZ * feel.windResponse * feel.billow * h2
         val edge = feel.edgeDrag
         val invStep = 1f / STEP
-        if (drag > 0f) computeNormals()
+        // The lagging share of a turn already shows as the points' own motion.
+        val yawRate = bodyYawRate * (1f - feel.turnLag)
+        if (evenDrag > 0f) computeNormals()
 
         for (j in 1 until rows) {
             var wz = 0f
@@ -206,14 +221,15 @@ class Cloth(val cols: Int, val rows: Int) {
                 val x = pos[p]
                 val y = pos[p + 1]
                 val z = pos[p + 2]
+                val drag = evenDrag * (1f + feel.billow * billowShare[i])
                 var dragX = 0f
                 var dragY = 0f
                 var dragZ = 0f
                 if (drag > 0f) {
                     // Air seen from the body: the wearer's own motion and turn, minus the point's velocity.
-                    val rx = -bodyVx - bodyYawRate * z - (x - prev[p]) * invStep
+                    val rx = -bodyVx - yawRate * z - (x - prev[p]) * invStep
                     val ry = -bodyVy - (y - prev[p + 1]) * invStep
-                    val rz = -bodyVz + bodyYawRate * x - (z - prev[p + 2]) * invStep
+                    val rz = -bodyVz + yawRate * x - (z - prev[p + 2]) * invStep
                     val nx = normals[p]
                     val ny = normals[p + 1]
                     val nz = normals[p + 2]
@@ -225,7 +241,7 @@ class Cloth(val cols: Int, val rows: Int) {
 
                 pos[p] = x + (x - prev[p]) * keep + ax + wx + dragX
                 pos[p + 1] = y + (y - prev[p + 1]) * keep + ay + dragY
-                pos[p + 2] = z + (z - prev[p + 2]) * keep + az + wz + dragZ
+                pos[p + 2] = z + (z - prev[p + 2]) * keep + az + gust * billowShare[i] + wz + dragZ
                 prev[p] = x
                 prev[p + 1] = y
                 prev[p + 2] = z
@@ -239,6 +255,24 @@ class Cloth(val cols: Int, val rows: Int) {
         }
 
         limitStretch(pos, MAX_STRETCH)
+    }
+
+    // Turns the cape back about the wearer's own axis, which leaves it where it was in the world.
+    private fun lagBehindTurn(angle: Float) {
+        val c = cos(angle)
+        val s = sin(angle)
+        turn(pos, c, s)
+        turn(prev, c, s)
+    }
+
+    private fun turn(points: FloatArray, c: Float, s: Float) {
+        for (k in cols until count) {
+            val p = k * 3
+            val x = points[p]
+            val z = points[p + 2]
+            points[p] = x * c + z * s
+            points[p + 2] = z * c - x * s
+        }
     }
 
     private fun pinTopRow() {
@@ -258,6 +292,7 @@ class Cloth(val cols: Int, val rows: Int) {
             val stiffness = when (constraintKind[c]) {
                 STRUCTURAL -> 1f
                 SHEAR -> feel.shear
+                BEND_ACROSS -> feel.stiffnessAcross
                 else -> feel.stiffness
             }
 
@@ -352,21 +387,33 @@ class Cloth(val cols: Int, val rows: Int) {
             val p = k * 3
             if (pos[p + 1] > inputs.floorY) pos[p + 1] = inputs.floorY
             val y = pos[p + 1]
-            val limit = if (y > inputs.legPivotY) back + (y - inputs.legPivotY) * inputs.legSlope else back
-            if (pos[p + 2] < limit) pos[p + 2] = limit
-
-            val dy = pos[p + 1]
-            val dz = pos[p + 2] - anchorZ
-            if (atan2(dz, dy) > feel.swingRad) {
-                val r = sqrt(dy * dy + dz * dz)
-                pos[p + 1] = r * feel.swingCos
-                pos[p + 2] = anchorZ + r * feel.swingSin
+            val limit = when {
+                y > inputs.legPivotY -> back + (y - inputs.legPivotY) * inputs.legSlope
+                feel.overhead && y < 0f -> back + min(-y, HEAD_DEPTH)
+                else -> back
             }
 
+            if (pos[p + 2] < limit) pos[p + 2] = limit
+
             val col = k % cols
+            val dy = pos[p + 1]
+            val dz = pos[p + 2] - anchorZ
+            // The middle may rise a little further than the edges, or a billowing cape would go flat at its limit.
+            val further = feel.billow * billowShare[col] * LIMIT_BILLOW
+            if (atan2(dz, dy) > feel.swingRad + further) {
+                val r = sqrt(dy * dy + dz * dz)
+                pos[p + 1] = r * (feel.swingCos - further * feel.swingSin)
+                pos[p + 2] = anchorZ + r * (feel.swingSin + further * feel.swingCos)
+            }
+
             val dx = pos[p] - anchorX(col)
             val down = pos[p + 1]
-            if (abs(atan2(dx, down)) > feel.sideRad) {
+            if (feel.overhead) {
+                // Past level "down" turns negative, so the limit is taken along the cape instead.
+                val out = pos[p + 2] - anchorZ
+                val reach = sqrt(down * down + out * out) * feel.sideTan
+                pos[p] = anchorX(col) + dx.coerceIn(-reach, reach)
+            } else if (abs(atan2(dx, down)) > feel.sideRad) {
                 val r = sqrt(dx * dx + down * down)
                 pos[p] = anchorX(col) + if (dx < 0f) -r * feel.sideSin else r * feel.sideSin
                 pos[p + 1] = r * feel.sideCos
@@ -464,6 +511,15 @@ class Cloth(val cols: Int, val rows: Int) {
         // Keeps the inside face just off the body so the two never z-fight where they touch.
         private const val CONTACT_GAP = 0.02f
 
+        // Strong enough that, at full billow and High detail, the side edges catch almost no air.
+        private const val BILLOW_GAIN = 1.8f
+
+        // Radians of extra lift per unit of billow share.
+        private const val LIMIT_BILLOW = 0.12f
+
+        // How much further back the head reaches than the body.
+        private const val HEAD_DEPTH = 2f
+
         private const val MIN_LENGTH = 1e-6f
         private const val TAU = (Math.PI * 2.0).toFloat()
         private const val SIDE_WAVE_OFFSET = 1.3f
@@ -471,5 +527,6 @@ class Cloth(val cols: Int, val rows: Int) {
         private const val STRUCTURAL: Byte = 0
         private const val SHEAR: Byte = 1
         private const val BEND: Byte = 2
+        private const val BEND_ACROSS: Byte = 3
     }
 }

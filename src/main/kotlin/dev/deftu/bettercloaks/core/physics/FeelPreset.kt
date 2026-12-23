@@ -10,6 +10,7 @@ enum class FeelPreset(val feel: Feel) {
     CLOTH(feel(gravity = 280f, damping = 0.05f, stiffness = 0.3f, shear = 0.6f, iterations = 5, follow = 0.1f, edgeDrag = 0.3f, maxSwing = 90f, maxSide = 50f, maxTwist = 50f, wind = 1f)),
     FLAG(feel(gravity = 160f, damping = 0.03f, stiffness = 0.25f, shear = 0.5f, follow = 0.1f, maxSwing = 90f, maxSide = 60f, wind = 2f, wave = 90f, waveSpeed = 1.2f, waveLength = 14f, sideWave = 0.4f)),
     WAVEY(feel(gravity = 300f, damping = 0.06f, stiffness = 0.6f, shear = 1f, follow = 0.15f, forward = 1.2f, turn = 0.6f, maxSwing = 90f, maxSide = 35f, wind = 0.6f, wave = 60f, waveSpeed = 0.8f, waveLength = 20f)),
+    BILLOW(feel(gravity = 240f, damping = 0.04f, stiffness = 0.3f, shear = 0.12f, iterations = 5, follow = 0.05f, edgeDrag = 0.4f, vertical = 1.3f, maxSwing = 120f, maxSide = 70f, maxTwist = 80f, wind = 1f, billow = 1f, turnLag = 0.8f)),
 }
 
 @Suppress("LongParameterList") // preset builder, always called with named arguments
@@ -22,6 +23,7 @@ private fun feel(
     follow: Float,
     edgeDrag: Float = 0.2f,
     forward: Float = 1f,
+    vertical: Float = 1f,
     turn: Float = 1f,
     maxSwing: Float,
     maxSide: Float = 40f,
@@ -31,6 +33,8 @@ private fun feel(
     waveSpeed: Float = 0.8f,
     waveLength: Float = 20f,
     sideWave: Float = 0f,
+    billow: Float = 0f,
+    turnLag: Float = 0f,
 ) = Feel(
     gravity = gravity,
     damping = damping,
@@ -41,7 +45,7 @@ private fun feel(
     edgeDrag = edgeDrag,
     forwardResponse = forward,
     sideResponse = 1f,
-    verticalResponse = 1f,
+    verticalResponse = vertical,
     turnResponse = turn,
     maxSwing = maxSwing,
     maxSideSwing = maxSide,
@@ -51,4 +55,6 @@ private fun feel(
     waveSpeed = waveSpeed,
     waveLength = waveLength,
     sideWave = sideWave,
+    billow = billow,
+    turnLag = turnLag,
 )

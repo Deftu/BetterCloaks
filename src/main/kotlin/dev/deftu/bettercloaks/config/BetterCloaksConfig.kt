@@ -29,7 +29,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     private const val WORLD = "bettercloaks.config.category.world"
     private const val WIND = "bettercloaks.config.section.wind"
     private const val PERFORMANCE = "bettercloaks.config.section.performance"
-    private const val MAX_SWING = 90f
+    private const val MAX_SWING = 120f
     private const val SOURCES = "bettercloaks.config.category.sources"
     private const val EFFECTS = "bettercloaks.config.section.effects"
 
@@ -84,12 +84,14 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
 
     var follow by slider(name = "bettercloaks.config.follow", def = 0.2f, min = 0f, max = 0.95f, step = 0.05f, description = "bettercloaks.config.follow.description", category = STYLE, subcategory = MOVEMENT)
     var edgeDrag by slider(name = "bettercloaks.config.edgeDrag", def = 0.2f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.edgeDrag.description", category = STYLE, subcategory = MOVEMENT)
+    var billow by slider(name = "bettercloaks.config.billow", def = 0f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.billow.description", category = STYLE, subcategory = MOVEMENT)
     var forwardResponse by slider(name = "bettercloaks.config.forwardResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
     var sideResponse by slider(name = "bettercloaks.config.sideResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
     var verticalResponse by slider(name = "bettercloaks.config.verticalResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
     var turnResponse by slider(name = "bettercloaks.config.turnResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
+    var turnLag by slider(name = "bettercloaks.config.turnLag", def = 0f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.turnLag.description", category = STYLE, subcategory = MOVEMENT)
 
-    var maxSwing by slider(name = "bettercloaks.config.maxSwing", def = 90f, min = 10f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
+    var maxSwing by slider(name = "bettercloaks.config.maxSwing", def = 90f, min = 10f, max = MAX_SWING, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
     var maxSideSwing by slider(name = "bettercloaks.config.maxSideSwing", def = 40f, min = 0f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
     var maxTwist by slider(name = "bettercloaks.config.maxTwist", def = 35f, min = 0f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", description = "bettercloaks.config.maxTwist.description", category = STYLE, subcategory = LIMITS)
 
@@ -152,7 +154,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
 
     private val feelOptions: List<KProperty<*>> = listOf(
         ::gravity, ::damping, ::stiffness, ::shear, ::iterations,
-        ::follow, ::edgeDrag, ::forwardResponse, ::sideResponse, ::verticalResponse, ::turnResponse,
+        ::follow, ::edgeDrag, ::billow, ::forwardResponse, ::sideResponse, ::verticalResponse, ::turnResponse, ::turnLag,
         ::maxSwing, ::maxSideSwing, ::maxTwist,
         ::waveAmplitude, ::waveSpeed, ::waveLength, ::sideWave, ::windResponse,
     )
@@ -225,10 +227,12 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         iterations = from.iterations.toFloat()
         follow = from.follow
         edgeDrag = from.edgeDrag
+        billow = from.billow
         forwardResponse = from.forwardResponse
         sideResponse = from.sideResponse
         verticalResponse = from.verticalResponse
         turnResponse = from.turnResponse
+        turnLag = from.turnLag
         maxSwing = from.maxSwing
         maxSideSwing = from.maxSideSwing
         maxTwist = from.maxTwist
@@ -291,6 +295,8 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         waveSpeed = waveSpeed,
         waveLength = waveLength,
         sideWave = sideWave,
+        billow = billow,
+        turnLag = turnLag,
     )
 
     private fun lookLabel(look: CapeLook) = "bettercloaks.config.look.${look.name.lowercase()}"
@@ -314,6 +320,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         CLOTH(FeelPreset.CLOTH),
         FLAG(FeelPreset.FLAG),
         WAVEY(FeelPreset.WAVEY),
+        BILLOW(FeelPreset.BILLOW),
         CUSTOM(null);
 
         val label get() = "bettercloaks.config.feel.${name.lowercase()}"
