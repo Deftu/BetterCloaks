@@ -1,0 +1,35 @@
+public abstract interface class dev/deftu/bettercloaks/api/BetterCloaksApi {
+	public abstract fun capeFor (Ljava/util/UUID;Ljava/lang/String;Z)Ldev/deftu/bettercloaks/api/CapeAnswer;
+	public abstract fun openSettings ()V
+}
+
+public abstract interface class dev/deftu/bettercloaks/api/BetterCloaksIntegration {
+	public abstract fun onReady (Ldev/deftu/bettercloaks/api/BetterCloaksApi;)V
+}
+
+public abstract interface class dev/deftu/bettercloaks/api/CapeAnswer {
+}
+
+public final class dev/deftu/bettercloaks/api/CapeAnswer$Cape : dev/deftu/bettercloaks/api/CapeAnswer {
+	public static final field $stable I
+	public fun <init> (Lnet/minecraft/resources/ResourceLocation;Z)V
+	public final fun getHasElytra ()Z
+	public final fun getTexture ()Lnet/minecraft/resources/ResourceLocation;
+}
+
+public final class dev/deftu/bettercloaks/api/CapeAnswer$Hidden : dev/deftu/bettercloaks/api/CapeAnswer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/deftu/bettercloaks/api/CapeAnswer$Hidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/deftu/bettercloaks/api/CapeAnswer$None : dev/deftu/bettercloaks/api/CapeAnswer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/deftu/bettercloaks/api/CapeAnswer$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

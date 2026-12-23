@@ -125,6 +125,8 @@ object ImmediateCapeRenderer {
         CapeVertexWriter.draw(geometry, poseStack.last(), target)
         // Not the armour glint type: its view offset only lines up with armour, and its EQUAL depth test would miss the cape.
         if (geometry.glint) CapeVertexWriter.draw(geometry, poseStack.last(), buffers.getBuffer(RenderType.entityGlintDirect()))
+        val glow = cape?.let(CapeGlows::of)
+        if (glow != null) CapeVertexWriter.draw(geometry, poseStack.last(), buffers.getBuffer(glow), light = CapeGlows.FULL_BRIGHT)
         ^///?} else {
         GlStateManager.popMatrix()
         GlStateManager.pushMatrix()

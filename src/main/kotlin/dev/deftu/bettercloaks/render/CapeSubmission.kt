@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector
 
 class CapeSubmission(val geometry: CapeGeometry) : SubmitNodeCollector.CustomGeometryRenderer {
     val outline = CapeOutlineSubmission(geometry)
+    val glow = CapeGlowSubmission(geometry)
 
     override fun render(pose: PoseStack.Pose, buffer: VertexConsumer) = CapeVertexWriter.draw(geometry, pose, buffer)
 }

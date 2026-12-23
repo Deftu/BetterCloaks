@@ -41,8 +41,8 @@ object CapeVertexWriter : CapeVertexSink {
     *///?}
 
     //? if >=1.21 {
-    fun draw(geometry: CapeGeometry, pose: PoseStack.Pose, buffer: VertexConsumer, colour: Int = WHITE) {
-        begin(pose, buffer, geometry.light, OverlayTexture.NO_OVERLAY, colour)
+    fun draw(geometry: CapeGeometry, pose: PoseStack.Pose, buffer: VertexConsumer, colour: Int = WHITE, light: Int = geometry.light) {
+        begin(pose, buffer, light, OverlayTexture.NO_OVERLAY, colour)
         geometry.emit(this)
         end()
     }

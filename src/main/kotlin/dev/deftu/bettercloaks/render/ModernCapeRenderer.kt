@@ -13,16 +13,20 @@ import net.minecraft.tags.FluidTags
 import net.minecraft.world.entity.Avatar
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.item.Items
+import java.util.UUID
 //? if >=26.3 {
 import net.minecraft.client.Minecraft
 //?}
 
 object ModernCapeRenderer {
     // Glint depth-tests EQUAL against the cape, so it goes in a later order, as vanilla does for armour.
-    private const val GLINT_ORDER = 1
+    private const val OVERLAY_ORDER = 1
 
     @JvmStatic
-    fun extract(entity: Avatar, state: AvatarRenderState) {
+    fun extract(entity: Avatar, state: AvatarRenderState) = dress(state, entity.uuid, submersion(entity, state))
+
+    /** Gives the player drawn from [state] cloth, if they wear a cape. */
+    fun dress(state: AvatarRenderState, uuid: UUID, submersion: Float = 0f) {
         val geometry = if (state.isInvisible || !state.showCape || state.skin.cape() == null || state.isSpectator || state.chestEquipment.`is`(Items.ELYTRA)) {
             null
         } else {
@@ -35,7 +39,7 @@ object ModernCapeRenderer {
             // setupRotations skips the flip while dying, riptide spinning or asleep.
             val upsideDown = state.isUpsideDown && state.deathTime <= 0f && !state.isAutoSpinAttack && !state.hasPose(Pose.SLEEPING)
             CapeSimulation.step(
-                entity.uuid,
+                uuid,
                 state.x,
                 state.y,
                 state.z,
@@ -43,7 +47,7 @@ object ModernCapeRenderer {
                 pitch,
                 state.isCrouching,
                 upsideDown,
-                submersion(entity, state),
+                submersion,
                 state.isPassenger,
                 state.distanceToCameraSq,
                 state.skin.cape()?.texturePath(),
@@ -112,7 +116,9 @@ object ModernCapeRenderer {
             collector.submitCustomGeometry(poseStack, outlineType, submission.outline)
         }
 
-        if (geometry.glint && glintPass(geometry)) collector.order(GLINT_ORDER).submitCustomGeometry(poseStack, glintType(), submission)
+        if (geometry.glint && glintPass(geometry)) collector.order(OVERLAY_ORDER).submitCustomGeometry(poseStack, glintType(), submission)
+        val glow = cape?.let { CapeGlows.of(it.texturePath()) }
+        if (glow != null) collector.order(OVERLAY_ORDER).submitCustomGeometry(poseStack, glow, submission.glow)
         poseStack.popPose()
         return true
     }

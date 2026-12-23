@@ -1,6 +1,7 @@
 package dev.deftu.bettercloaks.source
 
 import dev.deftu.bettercloaks.BetterCloaks
+import dev.deftu.bettercloaks.api.CapeAnswer
 import dev.deftu.bettercloaks.config.BetterCloaksConfig
 import dev.deftu.bettercloaks.config.EffectMode
 import dev.deftu.bettercloaks.core.source.CapeDiskCache
@@ -10,6 +11,7 @@ import dev.deftu.bettercloaks.core.source.CapeProfile
 import dev.deftu.bettercloaks.core.source.CapeResult
 import dev.deftu.bettercloaks.core.source.CapeSources
 import dev.deftu.bettercloaks.core.source.LocalSource
+import dev.deftu.bettercloaks.optifine.GameAccount
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.AbstractClientPlayer
@@ -55,16 +57,38 @@ object SourcedCapes {
 
     @JvmStatic
     fun apply(player: AbstractClientPlayer, original: CapeSkin): CapeSkin {
-        val settings = BetterCloaksConfig.settings
-        val order = settings.sources
-        if (!settings.enabled || order === CapeSources.VANILLA_ONLY || Thread.currentThread() !== clientThread) return original
+        if (!ready()) return original
+        val capes = players[player.uuid] ?: track(player.uuid, nameOf(player)) ?: return original
+        val mojang = CapeSkins.hasCape(original)
+        val cape = choose(capes, mojang)
+        return when {
+            cape != null -> cape.skin(original)
+            mojang && hidesMojang() -> capes.hidden(original)
+            else -> original
+        }
+    }
 
-        val capes = players[player.uuid] ?: track(player) ?: return original
+    /** What [apply] would show for a player who may not be in the world. */
+    fun answer(uuid: UUID, name: String, mojang: Boolean): CapeAnswer {
+        if (!ready()) return CapeAnswer.None
+        val capes = players[uuid] ?: track(uuid, name) ?: return CapeAnswer.None
+        return choose(capes, mojang)?.answer() ?: if (hidesMojang()) CapeAnswer.Hidden else CapeAnswer.None
+    }
+
+    private fun ready(): Boolean {
+        val settings = BetterCloaksConfig.settings
+        return settings.enabled && settings.sources !== CapeSources.VANILLA_ONLY && Thread.currentThread() === clientThread
+    }
+
+    private fun hidesMojang(): Boolean = CapeSources.MOJANG !in BetterCloaksConfig.settings.sources
+
+    /** Null when Mojang's cape comes first, or there is none yet. */
+    private fun choose(capes: PlayerCapes, mojang: Boolean): SourcedCape? {
         capes.lastSeen = ticks
         capes.shown = null
-        for (source in order) {
+        for (source in BetterCloaksConfig.settings.sources) {
             if (source == CapeSources.MOJANG) {
-                if (CapeSkins.hasCape(original)) return original
+                if (mojang) return null
                 continue
             }
 
@@ -73,13 +97,13 @@ object SourcedCapes {
                 // A failed refetch leaves the old cape up.
                 if (capes.status[source] == PlayerCapes.FAILED) request(capes, source)
                 capes.shown = cape
-                return cape.skin(original)
+                return cape
             }
 
             request(capes, source)
         }
 
-        return if (CapeSkins.hasCape(original)) capes.hidden(original) else original
+        return null
     }
 
     /** Whether to draw enchantment glint on this wearer's [cape]. Render thread only. */
@@ -108,7 +132,7 @@ object SourcedCapes {
         }
     }
 
-    private fun isYou(uuid: UUID): Boolean = uuid == Minecraft.getInstance().player?.uuid
+    private fun isYou(uuid: UUID): Boolean = uuid == LocalSource.player
 
     // Another mod can put its own cape over the one shown here.
     private fun worn(uuid: UUID, cape: TextureId?): SourcedCape? = if (cape == null) null else shown(uuid)?.takeIf { it.owns(cape) }
@@ -136,20 +160,18 @@ object SourcedCapes {
         loader.clearCache()
     }
 
-    private fun track(player: AbstractClientPlayer): PlayerCapes? {
-        val uuid = player.uuid
+    private fun track(uuid: UUID, name: String): PlayerCapes? {
         // Servers give NPCs non-account UUIDs. Asking cape services about them only wastes requests.
-        val local = player === Minecraft.getInstance().player
-        if (uuid.version() != ACCOUNT_UUID_VERSION && !local) return null
-        if (local) LocalSource.player = uuid
-
-        //? if >=1.21.11 {
-        val name = player.gameProfile.name()
-        //?} else {
-        /*val name = player.gameProfile.name
-        *///?}
+        if (uuid.version() != ACCOUNT_UUID_VERSION && !isYou(uuid)) return null
         return PlayerCapes(CapeProfile(uuid, name), CapeSources.ALL.size).also { players[uuid] = it }
     }
+
+    private fun nameOf(player: AbstractClientPlayer): String =
+        //? if >=1.21.11 {
+        player.gameProfile.name()
+        //?} else {
+        /*player.gameProfile.name
+        *///?}
 
     private fun request(capes: PlayerCapes, source: Int) {
         val status = capes.status[source]
@@ -209,9 +231,9 @@ object SourcedCapes {
         }
     }
 
-    // Another account, or a server that hands out its own UUIDs.
+    // Another account, or a server that hands out its own UUIDs. Without a world, only the account is left to go by.
     private fun followPlayer() {
-        val uuid = Minecraft.getInstance().player?.uuid ?: return
+        val uuid = Minecraft.getInstance().player?.uuid ?: GameAccount.current()?.uuid ?: return
         val last = LocalSource.player
         if (uuid == last) return
         LocalSource.player = uuid
