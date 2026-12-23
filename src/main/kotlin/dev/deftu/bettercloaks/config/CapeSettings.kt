@@ -5,6 +5,8 @@ import dev.deftu.bettercloaks.core.physics.CapeStyle
 class CapeSettings(
     val enabled: Boolean,
     val style: CapeStyle,
+    val fitElytra: Boolean,
+    val liftElytra: Boolean,
     val windStrength: Float,
     val fullDetailDistance: Float,
     val motionDistance: Float,

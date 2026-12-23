@@ -9,7 +9,6 @@ import dev.deftu.bettercloaks.render.BodyPose
 import dev.deftu.bettercloaks.render.CapeGeometry
 import dev.deftu.bettercloaks.source.TextureId
 import net.minecraft.client.Minecraft
-import kotlin.math.PI
 //? if >=1.21 {
 /^import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
@@ -17,7 +16,6 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.blaze3d.vertex.VertexSorting
 import dev.deftu.bettercloaks.render.CapeVertexWriter
-import net.minecraft.client.model.ElytraModel
 import net.minecraft.client.model.PlayerModel
 import net.minecraft.client.model.geom.ModelLayers
 import net.minecraft.client.model.geom.ModelPart
@@ -58,7 +56,7 @@ class ModelPreview(private val scene: PreviewScene, private val textures: Editor
     private val pose = PoseStack()
     private val normals = FloatArray(NORMALS)
     private val projection = Matrix4f()
-    private var wings: ElytraModel<LivingEntity>? = null
+    private var wings: ModelPart? = null
     private var consumer: VertexConsumer? = null
     private var colour = WHITE
     ^///?} else {
@@ -223,21 +221,16 @@ class ModelPreview(private val scene: PreviewScene, private val textures: Editor
     // What the elytra layer draws for an elytra textured from the cape.
     private fun drawWings(capeId: TextureId) {
         //? if >=1.21 {
-        /^val model = wings ?: ElytraModel<LivingEntity>(mc.entityModels.bakeLayer(ModelLayers.ELYTRA)).also {
-            it.young = false
-            wings = it
-        }
-        pose.pushPose()
-        pose.translate(0f, 0f, WINGS_PUSH)
-        model.renderToBuffer(pose, mc.renderBuffers().bufferSource().getBuffer(RenderType.armorCutoutNoCull(capeId)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-        pose.popPose()
+        /^val model = wings ?: mc.entityModels.bakeLayer(ModelLayers.ELYTRA).also { wings = it }
+        set(scene.elytra.left, model.getChild("left_wing"))
+        set(scene.elytra.right, model.getChild("right_wing"))
+        model.render(pose, mc.renderBuffers().bufferSource().getBuffer(RenderType.armorCutoutNoCull(capeId)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
         ^///?} else {
         mc.textureManager.bind(capeId)
-        GlStateManager.pushMatrix()
-        GlStateManager.translatef(0f, 0f, WINGS_PUSH)
+        set(scene.elytra.left, leftWing)
+        set(scene.elytra.right, rightWing)
         leftWing.render(MODEL_SCALE)
         rightWing.render(MODEL_SCALE)
-        GlStateManager.popMatrix()
         //?}
     }
 
@@ -264,10 +257,6 @@ class ModelPreview(private val scene: PreviewScene, private val textures: Editor
         // Far enough either side of the target, in model pixels, for anything the cloth can reach.
         const val DEPTH_RANGE = 48f
 
-        // The elytra layer pushes the wings this far back, in blocks.
-        const val WINGS_PUSH = 0.125f
-        const val WING_TILT = (PI / 12).toFloat()
-
         //? if >=1.21 {
         /^const val NORMALS = 9
         const val FULL_BRIGHT = 0xF000F0
@@ -285,7 +274,6 @@ class ModelPreview(private val scene: PreviewScene, private val textures: Editor
         const val ALPHA_CUTOFF = 0.1f
         const val HALF_TURN = 180f
         const val LIGHT_TURN = 135f
-        const val LEFT_WING_X = 5f
         const val WING_U = 22
         const val WING_WIDTH = 10
         const val WING_HEIGHT = 20
@@ -296,16 +284,13 @@ class ModelPreview(private val scene: PreviewScene, private val textures: Editor
         private var wide: PreviewModel? = null
         private var narrow: PreviewModel? = null
         private val wingModel = object : Model() {}
-        private val leftWing = wing(LEFT_WING_X, -WING_TILT, false)
-        private val rightWing = wing(-LEFT_WING_X, WING_TILT, true)
+        private val leftWing = wing(false)
+        private val rightWing = wing(true)
 
-        // 1.8.9 has no elytra: these are the later ElytraModel's wings, standing at rest, on the cape layout.
-        private fun wing(x: Float, tilt: Float, mirrored: Boolean): ModelPart = ModelPart(wingModel, WING_U, 0).apply {
+        // 1.8.9 has no elytra: these are the later ElytraModel's wings on the cape layout. The scene poses them.
+        private fun wing(mirrored: Boolean): ModelPart = ModelPart(wingModel, WING_U, 0).apply {
             flipped = mirrored
             addBox(if (mirrored) 0f else -WING_WIDTH.toFloat(), 0f, 0f, WING_WIDTH, WING_HEIGHT, WING_DEPTH, WING_GROWTH)
-            this.x = x
-            rotationX = WING_TILT
-            rotationZ = tilt
         }
         //?}
     }

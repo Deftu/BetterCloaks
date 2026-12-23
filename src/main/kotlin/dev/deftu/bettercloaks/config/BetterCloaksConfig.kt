@@ -12,6 +12,7 @@ import dev.deftu.bettercloaks.core.source.LocalSource
 import dev.deftu.bettercloaks.editor.EditorScreen
 import dev.deftu.bettercloaks.optifine.screen.OptiFineScreen
 import dev.deftu.bettercloaks.source.SourcedCapes
+import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.KtConfig
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -26,10 +27,12 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     private const val MOVEMENT = "bettercloaks.config.section.movement"
     private const val LIMITS = "bettercloaks.config.section.limits"
     private const val WAVE = "bettercloaks.config.section.wave"
+    private const val ELYTRA = "bettercloaks.config.section.elytra"
     private const val WORLD = "bettercloaks.config.category.world"
     private const val WIND = "bettercloaks.config.section.wind"
     private const val PERFORMANCE = "bettercloaks.config.section.performance"
     private const val MAX_SWING = 120f
+    private const val ELYTRA_MOD = "better-elytra-render"
     private const val SOURCES = "bettercloaks.config.category.sources"
     private const val EFFECTS = "bettercloaks.config.section.effects"
 
@@ -101,6 +104,9 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     var sideWave by slider(name = "bettercloaks.config.sideWave", def = 0f, min = 0f, max = 1f, step = 0.05f, category = STYLE, subcategory = WAVE)
     var windResponse by slider(name = "bettercloaks.config.windResponse", def = 0.5f, min = 0f, max = 3f, step = 0.1f, description = "bettercloaks.config.windResponse.description", category = STYLE, subcategory = WAVE)
 
+    var fitElytra by switch(name = "bettercloaks.config.fitElytra", def = true, description = "bettercloaks.config.fitElytra.description", category = STYLE, subcategory = ELYTRA)
+    var liftElytra by switch(name = "bettercloaks.config.liftElytra", def = true, description = "bettercloaks.config.liftElytra.description", category = STYLE, subcategory = ELYTRA)
+
     var wind by switch(name = "bettercloaks.config.wind", def = false, description = "bettercloaks.config.wind.description", category = WORLD, subcategory = WIND)
     var windStrength by slider(name = "bettercloaks.config.windStrength", def = 1f, min = 0.1f, max = 3f, step = 0.1f, category = WORLD, subcategory = WIND)
 
@@ -161,9 +167,12 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
 
     private val shapeOptions: List<KProperty<*>> = listOf(
         ::enabled, ::look, ::motion, ::detail, ::snapStep, ::thickness, ::gap, ::restTilt,
-        ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance, ::sources,
+        ::fitElytra, ::liftElytra, ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance, ::sources,
         ::glintYou, ::glintOthers, ::upsideDownYou, ::upsideDownOthers,
     )
+
+    // It makes the same changes, and both at once would double them.
+    private val elytraTaken = FabricLoader.getInstance().isModLoaded(ELYTRA_MOD)
 
     private var switchingProfile = false
     private var lastPreset: FeelPreset = FeelPreset.VANILLA_PLUS
@@ -177,6 +186,13 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         hideIf(::snapStep) { look != CapeLook.PIXEL && look != CapeLook.VOXEL }
         hideIf(::detail) { settings.style.model == MotionModel.CHAIN }
         hideIf(::windStrength) { !wind }
+        //? if >=1.21 {
+        hideIf(::fitElytra) { elytraTaken }
+        hideIf(::liftElytra) { elytraTaken }
+        //?} else {
+        /*hideIf(::fitElytra) { true }
+        hideIf(::liftElytra) { true }
+        *///?}
 
         for (option in feelOptions + shapeOptions) onChange(option) { rebuild() }
 
@@ -255,6 +271,8 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
             snapStep = snapStep,
             feel = feel.preset?.feel ?: customFeel(),
         ),
+        fitElytra = enabled && fitElytra && !elytraTaken,
+        liftElytra = enabled && liftElytra && !elytraTaken,
         windStrength = if (wind) windStrength else 0f,
         fullDetailDistance = fullDetailDistance,
         motionDistance = maxOf(motionDistance, fullDetailDistance),

@@ -26,7 +26,10 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** The game draws the previewed player; this lays the same model out as texels to find and outline what the pointer is over. */
-class PreviewScene(private val styleSource: () -> CapeStyle = { BetterCloaksConfig.settings.style }) {
+class PreviewScene(
+    private val fitElytra: () -> Boolean = { BetterCloaksConfig.settings.fitElytra },
+    private val styleSource: () -> CapeStyle = { BetterCloaksConfig.settings.style },
+) {
     /** The frame shown on the cape or elytra as row-major ARGB, [frameWidth] texels wide. */
     var frame: IntArray? = null
         private set
@@ -76,7 +79,7 @@ class PreviewScene(private val styleSource: () -> CapeStyle = { BetterCloaksConf
 
     private val inputs = ClothInputs()
     private val mesher = CapeMesher()
-    private val elytra = ElytraMesh()
+    internal val elytra = ElytraMesh()
     private val faces = FacePool()
     private val capeFaces = CapeFaces(faces)
     private val draw = DrawList()
@@ -183,6 +186,7 @@ class PreviewScene(private val styleSource: () -> CapeStyle = { BetterCloaksConf
     }
 
     fun advance(dt: Float) {
+        if (wear == PreviewWear.ELYTRA && elytra.pose(fitElytra())) dirty = true
         val style = styleSource()
         var current = cloth
         if (current == null || current.cols != style.cols || current.rows != style.rows) {

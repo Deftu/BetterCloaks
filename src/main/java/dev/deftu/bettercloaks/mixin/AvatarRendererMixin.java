@@ -1,6 +1,7 @@
 package dev.deftu.bettercloaks.mixin;
 
 //? if >=1.21.11 {
+import dev.deftu.bettercloaks.render.ElytraPose;
 import dev.deftu.bettercloaks.render.ModernCapeRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -18,6 +19,7 @@ public class AvatarRendererMixin {
     )
     private void bettercloaks$extractCloth(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         ModernCapeRenderer.extract(entity, state);
+        ElytraPose.lift(state);
     }
 }
 //?}
