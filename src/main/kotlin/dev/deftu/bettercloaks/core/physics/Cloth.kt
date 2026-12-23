@@ -3,6 +3,7 @@ package dev.deftu.bettercloaks.core.physics
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -143,7 +144,10 @@ class Cloth(val cols: Int, val rows: Int) {
         }
     }
 
-    private fun anchorZ(inputs: ClothInputs, style: CapeStyle) = inputs.backZ + style.thickness * 0.5f + style.gap + CONTACT_GAP
+    private fun anchorZ(inputs: ClothInputs, style: CapeStyle) = inputs.backZ + standOff(style, style.gap)
+
+    // A thin cape moves out until its outside clears the skin's outer layer. A thicker one covers the layer anyway.
+    private fun standOff(style: CapeStyle, gap: Float) = max(style.thickness * 0.5f + gap, LAYER_DEPTH - style.thickness * 0.5f) + CONTACT_GAP
 
     // Yaw in radians, movement in body-space pixels over dt seconds.
     @Suppress("LongParameterList") // one frame of body motion, all plain floats on a hot path
@@ -404,7 +408,7 @@ class Cloth(val cols: Int, val rows: Int) {
 
     private fun collide(inputs: ClothInputs, style: CapeStyle) {
         val feel = style.feel
-        val back = inputs.backZ + style.thickness * 0.5f + CONTACT_GAP
+        val back = inputs.backZ + standOff(style, 0f)
         for (k in cols until count) {
             val p = k * 3
             if (pos[p + 1] > inputs.floorY) pos[p + 1] = inputs.floorY
@@ -542,6 +546,9 @@ class Cloth(val cols: Int, val rows: Int) {
 
         // How much further back the head reaches than the body.
         private const val HEAD_DEPTH = 2f
+
+        // How far the outside of a cape has to stand off the body to clear a 3D jacket and arms at rest.
+        private const val LAYER_DEPTH = 0.6f
 
         private const val MIN_LENGTH = 1e-6f
         private const val TAU = (Math.PI * 2.0).toFloat()
