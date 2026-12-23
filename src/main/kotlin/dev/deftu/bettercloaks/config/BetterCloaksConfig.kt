@@ -99,7 +99,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     var turnResponse by slider(name = "bettercloaks.config.turnResponse", def = 1f, min = 0f, max = 3f, step = 0.1f, category = STYLE, subcategory = MOVEMENT)
     var turnLag by slider(name = "bettercloaks.config.turnLag", def = 0f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.turnLag.description", category = STYLE, subcategory = MOVEMENT)
 
-    var maxSwing by slider(name = "bettercloaks.config.maxSwing", def = 90f, min = 10f, max = MAX_SWING, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
+    var maxSwing by slider(name = "bettercloaks.config.maxSwing", def = MAX_SWING, min = 10f, max = MAX_SWING, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
     var maxSideSwing by slider(name = "bettercloaks.config.maxSideSwing", def = 40f, min = 0f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", category = STYLE, subcategory = LIMITS)
     var maxTwist by slider(name = "bettercloaks.config.maxTwist", def = 35f, min = 0f, max = 90f, step = 5f, unit = "bettercloaks.config.unit.degrees", description = "bettercloaks.config.maxTwist.description", category = STYLE, subcategory = LIMITS)
 

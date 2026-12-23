@@ -80,14 +80,17 @@ object ImmediateCapeRenderer {
         ^///?} else {
         val cape = player.capeTextureLocation
         //?}
+        val yaw = bodyYaw(player, partialTick)
         val geometry = CapeSimulation.step(
             player.uuid,
             //? if >=1.21 {
             /^Mth.lerp(t, player.xo, player.x),
             Mth.lerp(t, player.yo, player.y),
             Mth.lerp(t, player.zo, player.z),
-            bodyYaw(player, partialTick),
+            yaw,
             pitch,
+            Mth.wrapDegrees(Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot) - yaw),
+            viewPitch,
             player.isCrouching,
             upsideDown,
             submersion(player, swimAmount),
@@ -97,8 +100,10 @@ object ImmediateCapeRenderer {
             player.lastX + (player.x - player.lastX) * t,
             player.lastY + (player.y - player.lastY) * t,
             player.lastZ + (player.z - player.lastZ) * t,
-            bodyYaw(player, partialTick),
+            yaw,
             0f,
+            Mth.wrapDegrees(turn(player.yHeadRotO, player.headYaw, partialTick) - yaw),
+            player.xRotO + (player.xRot - player.xRotO) * partialTick,
             player.isSneaking,
             upsideDown,
             submersion(player),

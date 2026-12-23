@@ -15,6 +15,7 @@ import kotlin.math.tan
 object CapeSimulation {
     // Matches the body tilt every supported version gives a crouching humanoid.
     private const val CROUCH_PITCH = 0.5f
+
     // The legs stay upright while the body leans, so in body space their backs slope towards the front.
     private val CROUCH_LEG_SLOPE = -tan(CROUCH_PITCH)
     private const val NANOS_PER_SECOND = 1e9f
@@ -45,8 +46,9 @@ object CapeSimulation {
         return if (inLevel) ClothLod.of(distanceSq, settings.fullDetailDistance, settings.motionDistance) else ClothLod.FULL
     }
 
-    // Position in blocks, yaw in degrees, bodyPitch in radians on top of any crouch. upsideDown is true only
-    // when the renderer really turns the model over. Returns null when the mod is off and vanilla should draw.
+    // Position in blocks, yaw in degrees, bodyPitch in radians on top of any crouch. headYaw, from the body, and
+    // headPitch are in degrees. upsideDown is true only when the renderer really turns the model over.
+    // Returns null when the mod is off and vanilla should draw.
     @Suppress("LongParameterList") // one wearer's pose, read straight from the game each frame
     fun step(
         id: UUID,
@@ -55,6 +57,8 @@ object CapeSimulation {
         z: Double,
         bodyYaw: Float,
         bodyPitch: Float,
+        headYaw: Float,
+        headPitch: Float,
         crouching: Boolean,
         upsideDown: Boolean,
         submersion: Float,
@@ -70,6 +74,8 @@ object CapeSimulation {
         val style = settings.style
         val pitch = bodyPitch + if (crouching) CROUCH_PITCH else 0f
         inputs.setGravityForPitch(pitch)
+        inputs.headYaw = headYaw * DEG_TO_RAD
+        inputs.headPitch = headPitch * DEG_TO_RAD - pitch
         inputs.upsideDown = upsideDown
         inputs.legSlope = if (crouching) CROUCH_LEG_SLOPE else 0f
         inputs.floorY = if (riding) SEAT_Y else Float.POSITIVE_INFINITY

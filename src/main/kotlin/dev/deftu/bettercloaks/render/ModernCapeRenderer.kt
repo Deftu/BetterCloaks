@@ -45,6 +45,8 @@ object ModernCapeRenderer {
                 state.z,
                 state.bodyRot,
                 pitch,
+                state.yRot,
+                state.xRot,
                 state.isCrouching,
                 upsideDown,
                 submersion,
@@ -103,9 +105,12 @@ object ModernCapeRenderer {
         val geometry = submission.geometry
         val type = when {
             cape == null -> renderType
+
             geometry.translucent -> geometry.translucentType.of(cape.texturePath())
+
             //? if >=26.3 {
             geometry.glint -> RenderTypes.entitySolidGlint(cape.texturePath())
+
             //?}
             else -> renderType
         }

@@ -20,6 +20,7 @@ data class Feel(
     val sideResponse: Float,
     val verticalResponse: Float,
     val turnResponse: Float,
+    /** Degrees of lift. Anything past 90, level with the shoulders, is for long falls. */
     val maxSwing: Float,
     val maxSideSwing: Float,
     val maxTwist: Float,
@@ -34,21 +35,14 @@ data class Feel(
     val turnLag: Float,
 ) {
     internal val keep = 1f - damping
-    internal val swingCos = cos(maxSwing * DEG_TO_RAD)
-    internal val swingSin = sin(maxSwing * DEG_TO_RAD)
-    internal val swingRad = maxSwing * DEG_TO_RAD
     internal val sideCos = cos(maxSideSwing * DEG_TO_RAD)
     internal val sideSin = sin(maxSideSwing * DEG_TO_RAD)
     internal val sideRad = maxSideSwing * DEG_TO_RAD
     internal val sideTan = tan(min(maxSideSwing, STEEPEST_SIDE) * DEG_TO_RAD)
     internal val twistRad = maxTwist * DEG_TO_RAD
-    internal val overhead = maxSwing > LEVEL
     internal val stiffnessAcross = stiffness * (1f - billow)
 
     private companion object {
-        // A cape lifted this far lies level with the shoulders.
-        const val LEVEL = 90f
-
         // The tangent has no usable value at 90°.
         const val STEEPEST_SIDE = 89f
     }

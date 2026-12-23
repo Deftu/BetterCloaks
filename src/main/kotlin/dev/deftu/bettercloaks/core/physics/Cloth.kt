@@ -46,6 +46,15 @@ class Cloth(val cols: Int, val rows: Int) {
     private val travelled = FloatArray(4)
     private var travelTime = 0f
 
+    // From 0, held at level, to 1, free to rise to the feel's own limit.
+    private var lifted = 0f
+    private var limitedFeel: Feel? = null
+    private var limitedLift = 0f
+    private val liftLimit = FloatArray(rows)
+    private val liftCos = FloatArray(rows)
+    private val liftSin = FloatArray(rows)
+    private val head = HeadShape()
+
     init {
         for (i in 0 until cols) {
             val across = 2f * i / (cols - 1) - 1f
@@ -104,6 +113,7 @@ class Cloth(val cols: Int, val rows: Int) {
         pos.copyInto(prev)
         pos.copyInto(render)
         accumulator = 0f
+        lifted = 0f
         forgetTravel()
         bodyVx = 0f
         bodyVy = 0f
@@ -118,6 +128,7 @@ class Cloth(val cols: Int, val rows: Int) {
         resample(other.render, render, other)
         anchorZ = other.anchorZ
         accumulator = other.accumulator
+        lifted = other.lifted
         forgetTravel()
         wavePhase = other.wavePhase
         bodyVx = other.bodyVx
@@ -213,6 +224,8 @@ class Cloth(val cols: Int, val rows: Int) {
         wavePhase = (wavePhase + STEP * feel.waveSpeed * wet(WATER_WAVE_SPEED, water)) % 1.0
         if (feel.turnLag > 0f) lagBehindTurn(-bodyYawRate * feel.turnLag * STEP)
         pinTopRow()
+        limitLift(feel)
+        head.turnTo(inputs.headYaw, inputs.headPitch)
 
         val h2 = STEP * STEP
         val gravity = feel.gravity * wet(WATER_WEIGHT, water)
@@ -281,6 +294,26 @@ class Cloth(val cols: Int, val rows: Int) {
         }
 
         limitStretch(pos, MAX_STRETCH)
+    }
+
+    // Only a real fall lifts the cape past level, so a jump never throws it over the shoulders. The top rows stop
+    // earlier than the hem, which leaves a curve where one limit for all of them would leave a flat board.
+    private fun limitLift(feel: Feel) {
+        val falling = ((bodyVy - FALL_START) / (FALL_FULL - FALL_START)).coerceIn(0f, 1f)
+        lifted = if (feel.maxSwing > LEVEL) max(falling, lifted - LIFT_RELEASE * STEP) else 0f
+        if (feel === limitedFeel && lifted == limitedLift) return
+
+        limitedFeel = feel
+        limitedLift = lifted
+        val level = min(feel.maxSwing, LEVEL)
+        val hem = level + (feel.maxSwing - level) * lifted
+        val curl = LIFT_CURL * (1f - feel.stiffness) * lifted
+        for (j in 0 until rows) {
+            val limit = (hem - curl * (1f - j / (rows - 1f))) * DEG_TO_RAD
+            liftLimit[j] = limit
+            liftCos[j] = cos(limit)
+            liftSin[j] = sin(limit)
+        }
     }
 
     // Turns the cape back about the wearer's own axis, which leaves it where it was in the world.
@@ -409,34 +442,37 @@ class Cloth(val cols: Int, val rows: Int) {
     private fun collide(inputs: ClothInputs, style: CapeStyle) {
         val feel = style.feel
         val back = inputs.backZ + standOff(style, 0f)
+        val clear = style.thickness * 0.5f + CONTACT_GAP
+        // Past level "down" turns negative, so the sideways limit is taken along the cape instead.
+        val along = max(lifted, feel.billow)
         for (k in cols until count) {
             val p = k * 3
             if (pos[p + 1] > inputs.floorY) pos[p + 1] = inputs.floorY
             val y = pos[p + 1]
             val limit = when {
                 y > inputs.legPivotY -> back + (y - inputs.legPivotY) * inputs.legSlope
-                feel.overhead && y < 0f -> back + min(-y, HEAD_DEPTH)
+                y < 0f -> max(back, min(back - y * HEAD_RAMP, head.back(pos[p], -y) + clear))
                 else -> back
             }
 
             if (pos[p + 2] < limit) pos[p + 2] = limit
 
             val col = k % cols
+            val row = k / cols
             val dy = pos[p + 1]
             val dz = pos[p + 2] - anchorZ
             // The middle may rise a little further than the edges, or a billowing cape would go flat at its limit.
             val further = feel.billow * billowShare[col] * LIMIT_BILLOW
-            if (atan2(dz, dy) > feel.swingRad + further) {
+            if (atan2(dz, dy) > liftLimit[row] + further) {
                 val r = sqrt(dy * dy + dz * dz)
-                pos[p + 1] = r * (feel.swingCos - further * feel.swingSin)
-                pos[p + 2] = anchorZ + r * (feel.swingSin + further * feel.swingCos)
+                pos[p + 1] = r * (liftCos[row] - further * liftSin[row])
+                pos[p + 2] = anchorZ + r * (liftSin[row] + further * liftCos[row])
             }
 
             val dx = pos[p] - anchorX(col)
             val down = pos[p + 1]
-            if (feel.overhead) {
-                // Past level "down" turns negative, so the limit is taken along the cape instead.
-                val out = pos[p + 2] - anchorZ
+            if (along > 0f) {
+                val out = (pos[p + 2] - anchorZ) * along
                 val reach = sqrt(down * down + out * out) * feel.sideTan
                 pos[p] = anchorX(col) + dx.coerceIn(-reach, reach)
             } else if (abs(atan2(dx, down)) > feel.sideRad) {
@@ -544,11 +580,24 @@ class Cloth(val cols: Int, val rows: Int) {
         // Radians of extra lift per unit of billow share.
         private const val LIMIT_BILLOW = 0.12f
 
-        // How much further back the head reaches than the body.
-        private const val HEAD_DEPTH = 2f
+        // Pixels back per pixel up, from the shoulders to the back of the head.
+        private const val HEAD_RAMP = 1.5f
 
         // How far the outside of a cape has to stand off the body to clear a 3D jacket and arms at rest.
         private const val LAYER_DEPTH = 0.6f
+
+        // A cape lifted this many degrees lies level with the shoulders.
+        private const val LEVEL = 90f
+
+        // Falling speeds in px/s: just over what a jump lands at, and a fall of about three blocks.
+        private const val FALL_START = 150f
+        private const val FALL_FULL = 225f
+
+        // Share of the extra lift lost per second after a fall.
+        private const val LIFT_RELEASE = 2.5f
+
+        // Degrees the top row stops short of the hem, for the softest cloth.
+        private const val LIFT_CURL = 50f
 
         private const val MIN_LENGTH = 1e-6f
         private const val TAU = (Math.PI * 2.0).toFloat()

@@ -21,6 +21,10 @@ class ClothInputs {
     // Nothing hangs lower than this, e.g. a mount's back under a seated rider.
     var floorY = Float.POSITIVE_INFINITY
 
+    // The head's turn from the body and its nod, in radians as the game's head model has them.
+    var headYaw = 0f
+    var headPitch = 0f
+
     // From 0, dry, to 1, all under water.
     var submersion = 0f
 
