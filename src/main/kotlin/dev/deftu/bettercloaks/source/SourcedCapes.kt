@@ -82,17 +82,19 @@ object SourcedCapes {
         return if (CapeSkins.hasCape(original)) capes.hidden(original) else original
     }
 
-    /** Whether to draw enchantment glint on this wearer's cape. Render thread only. */
-    @JvmStatic
-    fun glint(uuid: UUID): Boolean {
+    /** Whether to draw enchantment glint on this wearer's [cape]. Render thread only. */
+    fun glint(uuid: UUID, cape: TextureId?): Boolean {
         val settings = BetterCloaksConfig.settings
         if (!settings.enabled) return false
         return when (if (isYou(uuid)) settings.glintYou else settings.glintOthers) {
             EffectMode.OFF -> false
             EffectMode.ALWAYS -> true
-            EffectMode.SOURCE -> shown(uuid)?.glint == true
+            EffectMode.SOURCE -> worn(uuid, cape)?.glint == true
         }
     }
+
+    /** Whether this wearer's [cape] has see-through pixels, which vanilla's solid cape draws black. Render thread only. */
+    fun translucent(uuid: UUID, cape: TextureId?): Boolean = worn(uuid, cape)?.translucent == true
 
     /** Whether to draw this player upside down. NPCs never are, unless the server names them so. Render thread only. */
     @JvmStatic
@@ -106,11 +108,10 @@ object SourcedCapes {
         }
     }
 
-    /** Whether this wearer's cape has see-through pixels, which vanilla's solid cape draws black. Render thread only. */
-    @JvmStatic
-    fun translucent(uuid: UUID): Boolean = shown(uuid)?.translucent == true
-
     private fun isYou(uuid: UUID): Boolean = uuid == Minecraft.getInstance().player?.uuid
+
+    // Another mod can put its own cape over the one shown here.
+    private fun worn(uuid: UUID, cape: TextureId?): SourcedCape? = if (cape == null) null else shown(uuid)?.takeIf { it.owns(cape) }
 
     private fun shown(uuid: UUID): SourcedCape? {
         if (BetterCloaksConfig.settings.sources === CapeSources.VANILLA_ONLY) return null

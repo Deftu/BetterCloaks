@@ -46,6 +46,7 @@ object ModernCapeRenderer {
                 submersion(entity, state),
                 state.isPassenger,
                 state.distanceToCameraSq,
+                state.skin.cape()?.texturePath(),
             )
         }
 

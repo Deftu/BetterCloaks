@@ -236,6 +236,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         hideIf(::snapStep) { look != CapeLook.PIXEL && look != CapeLook.VOXEL }
         hideIf(::detail) { settings.style.model == MotionModel.CHAIN }
         hideIf(::windStrength) { !wind }
+        hideIf(::editCape) { !LocalSource.enabled }
         for (option in elytraOptions) hideIf(option) { noElytra }
         for (option in elytraFeelOptions) hideIf(option) { elytraFeel != ElytraFeel.CUSTOM }
         hideIf(::elytraAmount) { elytraFeel == ElytraFeel.VANILLA }

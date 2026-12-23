@@ -75,6 +75,11 @@ object ImmediateCapeRenderer {
             player.isModelPartVisible(PlayerModelPart.CAPE) && (name == "Dinnerbone" || name == "Grumm") || SourcedCapes.upsideDown(player.uuid)
         )
         //?}
+        //? if >=1.21 {
+        /^val cape = player.skin.capeTexture()
+        ^///?} else {
+        val cape = player.capeTextureLocation
+        //?}
         val geometry = CapeSimulation.step(
             player.uuid,
             //? if >=1.21 {
@@ -100,6 +105,7 @@ object ImmediateCapeRenderer {
             player.isRiding,
             player.squaredDistanceTo(Minecraft.getInstance().player),
             //?}
+            cape,
         ) ?: return false
 
         //? if >=1.21 {
@@ -115,7 +121,6 @@ object ImmediateCapeRenderer {
         // Not the layer's own model: WaveyCapes keeps one vanilla cape layer and calls it for both arm widths.
         val renderer = Minecraft.getInstance().entityRenderDispatcher.getRenderer(player) as PlayerRenderer
         BodyPose.apply(poseStack, renderer.model.body, chestplate)
-        val cape = player.skin.capeTexture()
         val target = if (geometry.translucent && cape != null) buffers.getBuffer(geometry.translucentType.of(cape)) else buffer
         CapeVertexWriter.draw(geometry, poseStack.last(), target)
         // Not the armour glint type: its view offset only lines up with armour, and its EQUAL depth test would miss the cape.

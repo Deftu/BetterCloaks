@@ -8,6 +8,7 @@ import dev.deftu.bettercloaks.core.physics.WearerCloth
 import dev.deftu.bettercloaks.core.physics.WearerPools
 import dev.deftu.bettercloaks.core.physics.WindField
 import dev.deftu.bettercloaks.source.SourcedCapes
+import dev.deftu.bettercloaks.source.TextureId
 import java.util.UUID
 import kotlin.math.tan
 
@@ -59,6 +60,7 @@ object CapeSimulation {
         submersion: Float,
         riding: Boolean,
         distanceSq: Double,
+        cape: TextureId?,
     ): CapeGeometry? {
         val settings = BetterCloaksConfig.settings
         if (!settings.enabled) return null
@@ -91,8 +93,8 @@ object CapeSimulation {
         geometry.cloth = cloth
         geometry.style = style
         geometry.fine = lod == ClothLod.FULL
-        geometry.glint = SourcedCapes.glint(id)
-        geometry.translucent = SourcedCapes.translucent(id)
+        geometry.glint = SourcedCapes.glint(id, cape)
+        geometry.translucent = SourcedCapes.translucent(id, cape)
         return geometry
     }
 }

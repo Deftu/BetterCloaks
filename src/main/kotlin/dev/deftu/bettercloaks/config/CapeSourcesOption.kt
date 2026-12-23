@@ -67,13 +67,14 @@ fun CapeSourcesOption(prop: Property<*>, modifier: Modifier = Modifier) {
     @Suppress("UNCHECKED_CAST")
     val property = prop as Property<Array<String>>
     val stored by property.collectAsState()
-    val inUse = remember(stored) { knownLabels(stored) }
+    val saved = remember(stored) { knownLabels(stored) }
+    val inUse = remember(saved) { saved.filter { it in CapeSources.available() } }
     var dragged by remember { mutableStateOf<List<String>?>(null) }
     val active = dragged ?: inUse
-    val unused = remember(active) { CapeSources.LABELS.filter { it !in active } }
+    val unused = remember(active) { CapeSources.available().filter { it !in active } }
 
     fun commit(labels: List<String>) {
-        property.set(labels.toTypedArray())
+        property.set(CapeSources.merge(labels, saved).toTypedArray())
     }
 
     val reorder = rememberReorderState(

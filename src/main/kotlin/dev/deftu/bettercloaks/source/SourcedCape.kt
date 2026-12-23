@@ -18,6 +18,8 @@ class SourcedCape(
         return skins[frame].get(original)
     }
 
+    fun owns(texture: TextureId): Boolean = textures.any { it === texture }
+
     fun release() {
         for (texture in textures) CapeTextures.release(texture)
     }
