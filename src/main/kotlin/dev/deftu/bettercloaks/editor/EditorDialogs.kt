@@ -18,7 +18,11 @@ import org.polyfrost.design.ui.components.TextButton
 fun EditorDialogs(state: EditorState, onSaveAndLeave: () -> Unit, onLeave: () -> Unit, modifier: Modifier = Modifier) {
     when (state.dialog) {
         EditorDialog.NONE -> Unit
-        EditorDialog.IMPORT -> state.pendingImport?.let { ImportDialog(it, state.wear, state::confirmImport, state::dismissDialog, modifier) }
+        EditorDialog.IMPORT -> {
+            val image = state.pendingImport ?: return
+            val document = state.document ?: return
+            ImportDialog(image, document, state.wear, state::confirmImport, state::dismissDialog, modifier)
+        }
         EditorDialog.LEAVE -> ModalDialog(
             state::dismissDialog,
             modifier,

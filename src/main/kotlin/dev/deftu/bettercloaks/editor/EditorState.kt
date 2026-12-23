@@ -16,6 +16,8 @@ import dev.deftu.bettercloaks.core.editor.CapeImporter
 import dev.deftu.bettercloaks.core.editor.CapePainter
 import dev.deftu.bettercloaks.core.editor.CapeSelection
 import dev.deftu.bettercloaks.core.editor.CapeTool
+import dev.deftu.bettercloaks.core.editor.ImportFrames
+import dev.deftu.bettercloaks.core.editor.ImportOptions
 import dev.deftu.bettercloaks.core.editor.ImportTarget
 import dev.deftu.bettercloaks.core.editor.ImportedImage
 import dev.deftu.bettercloaks.core.editor.PixelRect
@@ -547,10 +549,10 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         dialog = EditorDialog.IMPORT
     }
 
-    fun confirmImport(target: ImportTarget, asTexture: Boolean) {
+    fun confirmImport(options: ImportOptions) {
         val image = pendingImport
         dismissDialog()
-        if (image != null) importImage(image, target, asTexture)
+        if (image != null) importImage(image, options)
     }
 
     fun dismissDialog() {
@@ -564,26 +566,27 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         if (unchanged()) close() else dialog = EditorDialog.LEAVE
     }
 
-    private fun importImage(image: ImportedImage, target: ImportTarget, asTexture: Boolean) {
+    private fun importImage(image: ImportedImage, options: ImportOptions) {
         val doc = document ?: return
         settle()
-        if (!CapeImporter(doc).import(image, target, asTexture)) {
+        val before = doc.frameCount
+        val frames = if (options.asTexture) image.textureFrames else image.frames.size
+        if (!CapeImporter(doc).import(image, options)) {
             Toasts.show(editorText("bettercloaks.editor.import.noElytra"), StatusTone.Warning)
             return
         }
 
-        selectWear(if (target == ImportTarget.ELYTRA) PreviewWear.ELYTRA else PreviewWear.CAPE)
-        if (target == ImportTarget.ELYTRA || !asTexture) return
-        // Otherwise the next stroke would paint over the edges the image came with.
-        if (!doc.allEdgesMatchFront()) {
-            doc.autoEdges = false
-            autoEdges = false
+        autoEdges = doc.autoEdges
+        selectWear(if (options.target == ImportTarget.ELYTRA) PreviewWear.ELYTRA else PreviewWear.CAPE)
+        if (options.target == ImportTarget.ELYTRA) return
+        val kept = when (options.frames) {
+            ImportFrames.REPLACE -> doc.frameCount
+            ImportFrames.CURRENT -> 1
+            ImportFrames.ADD -> doc.frameCount - before
         }
-
-        val frames = image.textureFrames
-        if (frames > doc.frameCount) {
-            Toasts.show(editorText("bettercloaks.editor.import.fewerFrames", doc.frameCount, frames), StatusTone.Info)
-        } else if (doc.width < minOf(image.width, LocalCape.WIDTHS.last())) {
+        if (frames > kept) {
+            Toasts.show(editorText("bettercloaks.editor.import.fewerFrames", kept, frames), StatusTone.Info)
+        } else if (options.asTexture && doc.width < minOf(image.width, LocalCape.WIDTHS.last())) {
             Toasts.show(editorText("bettercloaks.editor.import.smaller", doc.width, doc.height), StatusTone.Info)
         }
     }

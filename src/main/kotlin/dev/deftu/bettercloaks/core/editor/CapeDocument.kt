@@ -72,10 +72,12 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
 
     fun pixel(x: Int, y: Int): Int = frames[currentFrame][y * width + x]
 
-    fun allEdgesMatchFront(): Boolean = frames.indices.all(::edgesMatchFront)
+    fun allEdgesMatchFront(): Boolean = frames.all(::edgesMatchFront)
 
-    fun edgesMatchFront(frame: Int = currentFrame): Boolean {
-        val pixels = frames[frame]
+    fun edgesMatchFront(frame: Int = currentFrame): Boolean = edgesMatchFront(frames[frame])
+
+    /** The same for [pixels] laid out like one of the frames. */
+    internal fun edgesMatchFront(pixels: IntArray): Boolean {
         val pairs = edgeSources
         var k = 0
         while (k < pairs.size) {
@@ -232,7 +234,8 @@ class CapeDocument private constructor(width: Int, frames: List<IntArray>, frame
         }
     }
 
-    private fun prepare(frame: IntArray) {
+    /** Cleans up a whole texture and gives it an elytra if it has none. */
+    internal fun prepare(frame: IntArray) {
         clean(frame)
         fillElytra(frame)
     }
