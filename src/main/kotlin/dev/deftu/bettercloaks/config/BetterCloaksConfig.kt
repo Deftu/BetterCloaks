@@ -215,12 +215,13 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     )
 
     // 1.8.9 has no elytra. The other mod poses the wings itself, and both at once would add up.
-    private val noElytra =
-        //? if >=1.21 {
-        FabricLoader.getInstance().isModLoaded(ELYTRA_MOD)
-        //?} else {
-        /*true
-        *///?}
+    private val noElytra: Boolean
+        get() =
+            //? if >=1.21 {
+            FabricLoader.getInstance().isModLoaded(ELYTRA_MOD)
+            //?} else {
+            /*true
+            *///?}
 
     // A profile brings its own Custom values.
     private var switchingProfile = false
