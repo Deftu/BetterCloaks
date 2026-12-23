@@ -21,6 +21,8 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.KtConfig
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
+import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
+import java.net.URI
 import kotlin.math.roundToInt
 import kotlin.reflect.KProperty
 
@@ -40,6 +42,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     private const val PERCENT = 100f
     private const val SOURCES = "bettercloaks.config.category.sources"
     private const val EFFECTS = "bettercloaks.config.section.effects"
+    private const val SUPPORT = "bettercloaks.config.category.support"
 
     var enabled by masterToggle()
 
@@ -193,6 +196,46 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     var glintOthers by effect("glintOthers")
     var upsideDownYou by effect("upsideDownYou")
     var upsideDownOthers by effect("upsideDownOthers")
+
+    val openDiscord by button(
+        name = "bettercloaks.config.discord.title",
+        text = "bettercloaks.config.discord.button",
+        description = "bettercloaks.config.discord.description",
+        category = SUPPORT,
+        subcategory = SUPPORT,
+    ) { DesktopHelper.browse(URI("https://go.deftu.dev/discord")) }
+
+    val reportBug by button(
+        name = "bettercloaks.config.issues.title",
+        text = "bettercloaks.config.issues.button",
+        description = "bettercloaks.config.issues.description",
+        category = SUPPORT,
+        subcategory = SUPPORT,
+    ) { DesktopHelper.browse(URI("https://github.com/Deftu/BetterCloaks/issues")) }
+
+    val copyDebugInfo by button(
+        name = "bettercloaks.config.debug_info.title",
+        text = "bettercloaks.config.debug_info.button",
+        description = "bettercloaks.config.debug_info.description",
+        category = SUPPORT,
+        subcategory = SUPPORT,
+    ) { DebugInfo.copy() }
+
+    val openKofi by button(
+        name = "bettercloaks.config.kofi.title",
+        text = "bettercloaks.config.kofi.button",
+        description = "bettercloaks.config.kofi.description",
+        category = SUPPORT,
+        subcategory = SUPPORT,
+    ) { DesktopHelper.browse(URI("https://go.deftu.dev/kofi")) }
+
+    val moreMods by button(
+        name = "bettercloaks.config.more_mods.title",
+        text = "bettercloaks.config.more_mods.button",
+        description = "bettercloaks.config.more_mods.description",
+        category = SUPPORT,
+        subcategory = SUPPORT,
+    ) { DesktopHelper.browse(URI("https://go.deftu.dev/modrinth")) }
 
     private val feelOptions: List<KProperty<*>> = listOf(
         ::gravity, ::damping, ::stiffness, ::shear, ::iterations,

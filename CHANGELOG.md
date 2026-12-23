@@ -25,5 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Copy and paste for the cape or elytra, onto one frame or all of them.
 - Image, GIF and animated sheet import onto the cape or the elytra, and PNG export.
 - An OptiFine cape designer that shows your design on your player and hands it over to OptiFine's site.
+- A Support category in the settings, with links to Discord, the bug tracker, Ko-fi and my other mods, plus a button that copies debug info for bug reports.
 - An API for mods that draw players or capes themselves.
 - Support for Minecraft 1.8.9, 1.21, 1.21.1, 1.21.11, 26.1, 26.2, 26.3 and 26.4.
