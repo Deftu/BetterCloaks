@@ -1,13 +1,13 @@
 package dev.deftu.bettercloaks.core.physics
 
-class WearerCloth {
+class WearerCloth : Wearer {
     var cloth: Cloth? = null
         private set
 
     // The grid for the other level of detail, kept so walking back and forth across the border doesn't rebuild it.
     private var spare: Cloth? = null
 
-    var lastSeenNanos = 0L
+    override var lastSeenNanos = 0L
         private set
 
     var attachment: Any? = null

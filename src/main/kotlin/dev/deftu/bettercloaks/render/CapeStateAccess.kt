@@ -7,5 +7,9 @@ interface CapeStateAccess {
     fun `bettercloaks$getCape`(): CapeSubmission? = throw UnsupportedOperationException()
 
     fun `bettercloaks$setCape`(cape: CapeSubmission?): Unit = throw UnsupportedOperationException()
+
+    fun `bettercloaks$getWings`(): PlayerWings? = throw UnsupportedOperationException()
+
+    fun `bettercloaks$setWings`(wings: PlayerWings?): Unit = throw UnsupportedOperationException()
 }
 //?}

@@ -4,6 +4,11 @@ classTweaker v1 official
 inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState dev/deftu/bettercloaks/render/CapeStateAccess
 #?}
 
+#? if >=1.21 {
+accessible field net/minecraft/client/model/geom/ModelPart cubes Ljava/util/List;
+mutable field net/minecraft/client/model/geom/ModelPart cubes Ljava/util/List;
+#?}
+
 #? if <1.21 {
 #accessible field net/minecraft/client/renderer/texture/TextureManager textures Ljava/util/Map;
 #?}

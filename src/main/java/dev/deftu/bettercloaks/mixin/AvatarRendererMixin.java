@@ -1,8 +1,8 @@
 package dev.deftu.bettercloaks.mixin;
 
 //? if >=1.21.11 {
-import dev.deftu.bettercloaks.render.ElytraPose;
 import dev.deftu.bettercloaks.render.ModernCapeRenderer;
+import dev.deftu.bettercloaks.render.ModernWings;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
@@ -17,9 +17,9 @@ public class AvatarRendererMixin {
         method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
         at = @At("TAIL")
     )
-    private void bettercloaks$extractCloth(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
+    private void bettercloaks$extractWorn(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         ModernCapeRenderer.extract(entity, state);
-        ElytraPose.lift(state);
+        ModernWings.extract(entity, state);
     }
 }
 //?}

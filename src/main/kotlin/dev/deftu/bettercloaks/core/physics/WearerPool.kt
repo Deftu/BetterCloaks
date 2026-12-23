@@ -1,11 +1,11 @@
 package dev.deftu.bettercloaks.core.physics
 
-class ClothPool<K : Any>(capacity: Int = 128) {
-    private val entries = object : LinkedHashMap<K, WearerCloth>(INITIAL_CAPACITY, LOAD_FACTOR, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, WearerCloth>?) = size > capacity
+class WearerPool<K : Any, V : Wearer>(capacity: Int = 128, private val create: () -> V) {
+    private val entries = object : LinkedHashMap<K, V>(INITIAL_CAPACITY, LOAD_FACTOR, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?) = size > capacity
     }
 
-    fun get(key: K): WearerCloth = entries.getOrPut(key, ::WearerCloth)
+    fun get(key: K): V = entries.getOrPut(key, create)
 
     // Allocates an iterator; call it rarely.
     fun sweep(cutoffNanos: Long) {

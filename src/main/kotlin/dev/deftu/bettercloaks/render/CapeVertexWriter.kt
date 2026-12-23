@@ -13,7 +13,7 @@ import net.minecraft.client.render.vertex.Tesselator
 import kotlin.math.sqrt
 *///?}
 
-// Only used on the render thread, one cape at a time.
+// Only used on the render thread, one cape or wing at a time.
 object CapeVertexWriter : CapeVertexSink {
     private const val PX_PER_BLOCK = 16f
     //? if >=1.21 {
@@ -22,7 +22,8 @@ object CapeVertexWriter : CapeVertexSink {
     private var pose: PoseStack.Pose? = null
     private var buffer: VertexConsumer? = null
     private var light = 0
-    private var colour = WHITE
+    private var overlay = 0
+    private var colour = 0
     private val position = Vector3f()
     private val normal = Vector3f()
     //?} else {
@@ -41,13 +42,22 @@ object CapeVertexWriter : CapeVertexSink {
 
     //? if >=1.21 {
     fun draw(geometry: CapeGeometry, pose: PoseStack.Pose, buffer: VertexConsumer, colour: Int = WHITE) {
+        begin(pose, buffer, geometry.light, OverlayTexture.NO_OVERLAY, colour)
+        geometry.emit(this)
+        end()
+    }
+
+    fun begin(pose: PoseStack.Pose, buffer: VertexConsumer, light: Int, overlay: Int, colour: Int) {
         this.pose = pose
         this.buffer = buffer
+        this.light = light
+        this.overlay = overlay
         this.colour = colour
-        light = geometry.light
-        geometry.emit(this)
-        this.pose = null
-        this.buffer = null
+    }
+
+    fun end() {
+        pose = null
+        buffer = null
     }
     //?} else {
     /*fun draw(geometry: CapeGeometry) {
@@ -75,7 +85,7 @@ object CapeVertexWriter : CapeVertexSink {
     override fun vertex(x: Float, y: Float, z: Float, u: Float, v: Float) {
         //? if >=1.21 {
         pose?.pose()?.transformPosition(x / PX_PER_BLOCK, y / PX_PER_BLOCK, z / PX_PER_BLOCK, position)
-        buffer?.addVertex(position.x, position.y, position.z, colour, u, v, OverlayTexture.NO_OVERLAY, light, normal.x, normal.y, normal.z)
+        buffer?.addVertex(position.x, position.y, position.z, colour, u, v, overlay, light, normal.x, normal.y, normal.z)
         //?} else {
         /*val target = buffer ?: return
         target.vertex((x / PX_PER_BLOCK).toDouble(), (y / PX_PER_BLOCK).toDouble(), (z / PX_PER_BLOCK).toDouble())

@@ -1,6 +1,10 @@
 package dev.deftu.bettercloaks.config
 
 import dev.deftu.bettercloaks.BetterCloaks
+import dev.deftu.bettercloaks.core.elytra.WingFeel
+import dev.deftu.bettercloaks.core.elytra.WingFeelPreset
+import dev.deftu.bettercloaks.core.elytra.WingLook
+import dev.deftu.bettercloaks.core.elytra.WingStyle
 import dev.deftu.bettercloaks.core.physics.CapeLook
 import dev.deftu.bettercloaks.core.physics.Detail
 import dev.deftu.bettercloaks.core.physics.Feel
@@ -27,12 +31,13 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     private const val MOVEMENT = "bettercloaks.config.section.movement"
     private const val LIMITS = "bettercloaks.config.section.limits"
     private const val WAVE = "bettercloaks.config.section.wave"
-    private const val ELYTRA = "bettercloaks.config.section.elytra"
+    private const val ELYTRA = "bettercloaks.config.category.elytra"
     private const val WORLD = "bettercloaks.config.category.world"
     private const val WIND = "bettercloaks.config.section.wind"
     private const val PERFORMANCE = "bettercloaks.config.section.performance"
     private const val MAX_SWING = 120f
     private const val ELYTRA_MOD = "better-elytra-render"
+    private const val PERCENT = 100f
     private const val SOURCES = "bettercloaks.config.category.sources"
     private const val EFFECTS = "bettercloaks.config.section.effects"
 
@@ -104,8 +109,39 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
     var sideWave by slider(name = "bettercloaks.config.sideWave", def = 0f, min = 0f, max = 1f, step = 0.05f, category = STYLE, subcategory = WAVE)
     var windResponse by slider(name = "bettercloaks.config.windResponse", def = 0.5f, min = 0f, max = 3f, step = 0.1f, description = "bettercloaks.config.windResponse.description", category = STYLE, subcategory = WAVE)
 
-    var fitElytra by switch(name = "bettercloaks.config.fitElytra", def = true, description = "bettercloaks.config.fitElytra.description", category = STYLE, subcategory = ELYTRA)
-    var liftElytra by switch(name = "bettercloaks.config.liftElytra", def = true, description = "bettercloaks.config.liftElytra.description", category = STYLE, subcategory = ELYTRA)
+    var elytraLook by dropdown(
+        name = "bettercloaks.config.look",
+        defaultOption = WingLook.VANILLA,
+        options = WingLook.entries.toTypedArray(),
+        description = "bettercloaks.config.elytraLook.description",
+        category = ELYTRA,
+        subcategory = STYLE,
+        stringTransformer = ::wingLookLabel,
+    )
+    var elytraFeel by dropdown(
+        name = "bettercloaks.config.feel",
+        defaultOption = ElytraFeel.VANILLA_PLUS,
+        options = ElytraFeel.entries.toTypedArray(),
+        description = "bettercloaks.config.elytraFeel.description",
+        category = ELYTRA,
+        subcategory = STYLE,
+        stringTransformer = ElytraFeel::label,
+    )
+    var elytraAmount by slider(name = "bettercloaks.config.elytraAmount", def = 100f, min = 10f, max = 200f, step = 5f, unit = "bettercloaks.config.unit.percent", description = "bettercloaks.config.elytraAmount.description", category = ELYTRA, subcategory = STYLE)
+    var fitElytra by switch(name = "bettercloaks.config.fitElytra", def = true, description = "bettercloaks.config.fitElytra.description", category = ELYTRA, subcategory = SHAPE)
+    var elytraThickness by slider(name = "bettercloaks.config.thickness", def = 1f, min = 0.25f, max = 4f, step = 0.25f, unit = "bettercloaks.config.unit.px", category = ELYTRA, subcategory = SHAPE)
+
+    var elytraLift by slider(name = "bettercloaks.config.elytraLift", def = 1f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraLift.description", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraIdle by slider(name = "bettercloaks.config.elytraIdle", def = 0.05f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraIdle.description", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraIdleSpeed by slider(name = "bettercloaks.config.elytraIdleSpeed", def = 0.25f, min = 0.05f, max = 1f, step = 0.05f, unit = "bettercloaks.config.unit.per_second", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraRestOpen by slider(name = "bettercloaks.config.elytraRestOpen", def = 0f, min = 0f, max = 1f, step = 0.05f, category = ELYTRA, subcategory = MOVEMENT)
+    var elytraFallOpen by slider(name = "bettercloaks.config.elytraFallOpen", def = 0.15f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraFallOpen.description", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraFlap by slider(name = "bettercloaks.config.elytraFlap", def = 0f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraFlap.description", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraFlapSpeed by slider(name = "bettercloaks.config.elytraFlapSpeed", def = 2f, min = 0.5f, max = 8f, step = 0.1f, unit = "bettercloaks.config.unit.per_second", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraEffort by slider(name = "bettercloaks.config.elytraEffort", def = 0f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraEffort.description", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraTuck by slider(name = "bettercloaks.config.elytraTuck", def = 0.5f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraTuck.description", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraBank by slider(name = "bettercloaks.config.elytraBank", def = 0.35f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraBank.description", category = ELYTRA, subcategory = MOVEMENT)
+    var elytraFlex by slider(name = "bettercloaks.config.elytraFlex", def = 0.35f, min = 0f, max = 1f, step = 0.05f, description = "bettercloaks.config.elytraFlex.description", category = ELYTRA, subcategory = MOVEMENT)
 
     var wind by switch(name = "bettercloaks.config.wind", def = false, description = "bettercloaks.config.wind.description", category = WORLD, subcategory = WIND)
     var windStrength by slider(name = "bettercloaks.config.windStrength", def = 1f, min = 0.1f, max = 3f, step = 0.1f, category = WORLD, subcategory = WIND)
@@ -165,17 +201,31 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         ::waveAmplitude, ::waveSpeed, ::waveLength, ::sideWave, ::windResponse,
     )
 
+    private val elytraFeelOptions: List<KProperty<*>> = listOf(
+        ::elytraLift, ::elytraIdle, ::elytraIdleSpeed, ::elytraRestOpen, ::elytraFallOpen, ::elytraFlap, ::elytraFlapSpeed,
+        ::elytraEffort, ::elytraTuck, ::elytraBank, ::elytraFlex,
+    )
+
+    private val elytraOptions = elytraFeelOptions + listOf(::elytraLook, ::elytraFeel, ::elytraAmount, ::fitElytra, ::elytraThickness)
+
     private val shapeOptions: List<KProperty<*>> = listOf(
         ::enabled, ::look, ::motion, ::detail, ::snapStep, ::thickness, ::gap, ::restTilt,
-        ::fitElytra, ::liftElytra, ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance, ::sources,
+        ::wind, ::windStrength, ::fullDetailDistance, ::motionDistance, ::sources,
         ::glintYou, ::glintOthers, ::upsideDownYou, ::upsideDownOthers,
     )
 
-    // It makes the same changes, and both at once would double them.
-    private val elytraTaken = FabricLoader.getInstance().isModLoaded(ELYTRA_MOD)
+    // 1.8.9 has no elytra. The other mod poses the wings itself, and both at once would add up.
+    private val noElytra =
+        //? if >=1.21 {
+        FabricLoader.getInstance().isModLoaded(ELYTRA_MOD)
+        //?} else {
+        /*true
+        *///?}
 
+    // A profile brings its own Custom values.
     private var switchingProfile = false
-    private var lastPreset: FeelPreset = FeelPreset.VANILLA_PLUS
+    private val customStart = CustomStart(FeelPreset.VANILLA_PLUS.feel) { if (!switchingProfile) loadCustom(it) }
+    private val elytraCustomStart = CustomStart(WingFeelPreset.VANILLA_PLUS.feel) { if (!switchingProfile) loadCustom(it) }
 
     @Volatile
     var settings: CapeSettings = build()
@@ -186,27 +236,14 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         hideIf(::snapStep) { look != CapeLook.PIXEL && look != CapeLook.VOXEL }
         hideIf(::detail) { settings.style.model == MotionModel.CHAIN }
         hideIf(::windStrength) { !wind }
-        //? if >=1.21 {
-        hideIf(::fitElytra) { elytraTaken }
-        hideIf(::liftElytra) { elytraTaken }
-        //?} else {
-        /*hideIf(::fitElytra) { true }
-        hideIf(::liftElytra) { true }
-        *///?}
+        for (option in elytraOptions) hideIf(option) { noElytra }
+        for (option in elytraFeelOptions) hideIf(option) { elytraFeel != ElytraFeel.CUSTOM }
+        hideIf(::elytraAmount) { elytraFeel == ElytraFeel.VANILLA }
+        for (option in listOf(::elytraThickness, ::elytraFlex)) hideIf(option) { elytraLook == WingLook.VANILLA }
 
-        for (option in feelOptions + shapeOptions) onChange(option) { rebuild() }
-
-        onChange(::feel) {
-            val preset = feel.preset
-            if (preset == null) {
-                // A profile brings its own values.
-                if (!switchingProfile) loadCustom(lastPreset.feel)
-            } else {
-                lastPreset = preset
-            }
-
-            rebuild()
-        }
+        onChange(::feel) { customStart.pick(feel.preset?.feel) }
+        onChange(::elytraFeel) { elytraCustomStart.pick(elytraFeel.preset?.feel) }
+        for (option in feelOptions + shapeOptions + elytraOptions + ::feel) onChange(option) { rebuild() }
 
         ConfigManager.addProfileChangeListener(object : ConfigManager.ProfileChangeListener {
             override fun onProfileUnloading(profile: String) {
@@ -219,7 +256,8 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
                 switchingProfile = false
             }
         })
-        feel.preset?.let { lastPreset = it }
+        feel.preset?.let { customStart.pick(it.feel) }
+        elytraFeel.preset?.let { elytraCustomStart.pick(it.feel) }
         rebuild()
     }
 
@@ -259,6 +297,20 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         windResponse = from.windResponse
     }
 
+    private fun loadCustom(from: WingFeel) {
+        elytraLift = from.lift
+        elytraIdle = from.idle
+        elytraIdleSpeed = from.idleSpeed
+        elytraRestOpen = from.restOpen
+        elytraFallOpen = from.fallOpen
+        elytraFlap = from.flap
+        elytraFlapSpeed = from.flapSpeed
+        elytraEffort = from.effort
+        elytraTuck = from.tuck
+        elytraBank = from.bank
+        elytraFlex = from.flex
+    }
+
     private fun build(): CapeSettings = CapeSettings(
         enabled = enabled,
         style = capeStyle(
@@ -271,8 +323,7 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
             snapStep = snapStep,
             feel = feel.preset?.feel ?: customFeel(),
         ),
-        fitElytra = enabled && fitElytra && !elytraTaken,
-        liftElytra = enabled && liftElytra && !elytraTaken,
+        wings = if (enabled && !noElytra) wingStyle() else WingStyle.VANILLA,
         windStrength = if (wind) windStrength else 0f,
         fullDetailDistance = fullDetailDistance,
         motionDistance = maxOf(motionDistance, fullDetailDistance),
@@ -281,6 +332,13 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         glintOthers = glintOthers,
         upsideDownYou = upsideDownYou,
         upsideDownOthers = upsideDownOthers,
+    )
+
+    private fun wingStyle() = WingStyle(
+        look = elytraLook,
+        feel = (elytraFeel.preset?.feel ?: customWingFeel()).scaled(elytraAmount / PERCENT),
+        fitted = fitElytra,
+        thickness = elytraThickness,
     )
 
     private fun effect(id: String) = dropdown(
@@ -317,6 +375,22 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         turnLag = turnLag,
     )
 
+    private fun customWingFeel() = WingFeel(
+        lift = elytraLift,
+        idle = elytraIdle,
+        idleSpeed = elytraIdleSpeed,
+        restOpen = elytraRestOpen,
+        fallOpen = elytraFallOpen,
+        flap = elytraFlap,
+        flapSpeed = elytraFlapSpeed,
+        effort = elytraEffort,
+        tuck = elytraTuck,
+        bank = elytraBank,
+        flex = elytraFlex,
+    )
+
+    private fun wingLookLabel(look: WingLook) = "bettercloaks.config.elytraLook.${look.name.lowercase()}"
+
     private fun lookLabel(look: CapeLook) = "bettercloaks.config.look.${look.name.lowercase()}"
 
     private fun detailLabel(detail: Detail) = "bettercloaks.config.detail.${detail.name.lowercase()}"
@@ -342,5 +416,17 @@ object BetterCloaksConfig : KtConfig("bettercloaks.json", BetterCloaks.NAME, Cat
         CUSTOM(null);
 
         val label get() = "bettercloaks.config.feel.${name.lowercase()}"
+    }
+
+    enum class ElytraFeel(val preset: WingFeelPreset?) {
+        VANILLA(WingFeelPreset.VANILLA),
+        VANILLA_PLUS(WingFeelPreset.VANILLA_PLUS),
+        BIRD(WingFeelPreset.BIRD),
+        DRAGON(WingFeelPreset.DRAGON),
+        BUTTERFLY(WingFeelPreset.BUTTERFLY),
+        ANGEL(WingFeelPreset.ANGEL),
+        CUSTOM(null);
+
+        val label get() = "bettercloaks.config.elytraFeel.${name.lowercase()}"
     }
 }

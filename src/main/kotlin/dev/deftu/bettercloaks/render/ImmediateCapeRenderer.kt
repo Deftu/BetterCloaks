@@ -60,10 +60,7 @@ object ImmediateCapeRenderer {
         /^val viewPitch = player.getViewXRot(partialTick)
         val swimAmount = player.getSwimAmount(partialTick)
         val pitch = when {
-            player.isFallFlying -> {
-                val ticks = player.fallFlyingTicks + partialTick
-                if (player.isAutoSpinAttack) 0f else CapeSimulation.glidePitch(Mth.clamp(ticks * ticks / GLIDE_RAMP, 0f, 1f), viewPitch)
-            }
+            player.isFallFlying -> if (player.isAutoSpinAttack) 0f else CapeSimulation.glidePitch(flyScale(player, partialTick), viewPitch)
             swimAmount > 0f -> CapeSimulation.swimPitch(swimAmount, player.isInWater, viewPitch)
             else -> 0f
         }
@@ -142,7 +139,7 @@ object ImmediateCapeRenderer {
     }
 
     // As the player renderer turns the body: on a living mount it follows the mount, and the head within limits.
-    private fun bodyYaw(player: AbstractClientPlayer, partialTick: Float): Float {
+    fun bodyYaw(player: AbstractClientPlayer, partialTick: Float): Float {
         //? if >=1.21 {
         /^val mount = player.vehicle as? LivingEntity ?: return Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot)
         val head = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot)
@@ -156,7 +153,12 @@ object ImmediateCapeRenderer {
         return head - offset + if (abs(offset) > MOUNT_EASE) offset * MOUNT_SLACK else 0f
     }
 
-    //? if <1.21 {
+    //? if >=1.21 {
+    /^fun flyScale(player: AbstractClientPlayer, partialTick: Float): Float {
+        val ticks = player.fallFlyingTicks + partialTick
+        return Mth.clamp(ticks * ticks / GLIDE_RAMP, 0f, 1f)
+    }
+    ^///?} else {
     private fun turn(from: Float, to: Float, t: Float) = from + Mth.wrapDegrees(to - from) * t
     //?}
 

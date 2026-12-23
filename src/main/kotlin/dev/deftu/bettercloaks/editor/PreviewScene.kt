@@ -27,7 +27,7 @@ import kotlin.math.sqrt
 
 /** The game draws the previewed player; this lays the same model out as texels to find and outline what the pointer is over. */
 class PreviewScene(
-    private val fitElytra: () -> Boolean = { BetterCloaksConfig.settings.fitElytra },
+    private val fitElytra: () -> Boolean = { BetterCloaksConfig.settings.wings.fitted },
     private val styleSource: () -> CapeStyle = { BetterCloaksConfig.settings.style },
 ) {
     /** The frame shown on the cape or elytra as row-major ARGB, [frameWidth] texels wide. */
