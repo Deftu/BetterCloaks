@@ -39,7 +39,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.EscapeCloses
-import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.ToastHost
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -90,7 +89,6 @@ class EditorScreen private constructor(private val state: EditorState) : OneConf
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(editorText("bettercloaks.editor.title"), style = PolyTheme.typography.titleSmall)
             EditorTopBar(
                 state,
                 onImport = { scope.launch { state.import() } },
@@ -99,6 +97,7 @@ class EditorScreen private constructor(private val state: EditorState) : OneConf
                 onClose = leave,
             )
             Row(Modifier.weight(1f).fillMaxWidth().onPress(focus::requestFocus), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                EditorToolbar(state)
                 ModelPanel(state, Modifier.weight(MODEL_WEIGHT).fillMaxHeight())
                 UnfoldedPanel(state, Modifier.weight(1f).fillMaxHeight())
             }

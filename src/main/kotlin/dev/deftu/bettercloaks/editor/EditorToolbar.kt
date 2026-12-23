@@ -7,9 +7,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -22,53 +25,82 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import dev.deftu.bettercloaks.core.editor.CapeTool
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.CardBorder
 import org.polyfrost.design.ui.components.ColorSwatchButton
 import org.polyfrost.design.ui.components.ControlSize
-import org.polyfrost.design.ui.components.SegmentedChips
-import org.polyfrost.design.ui.components.Slider
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.cardSurface
 import org.polyfrost.design.ui.components.transparencyCheckerboard
 import org.polyfrost.design.ui.theme.PolyTheme
 
-private val TOOLS = CapeTool.entries.toList()
+private val TOOLS = listOf(
+    ToolButton(CapeTool.PENCIL, EditorHotkey.PENCIL, "pencil"),
+    ToolButton(CapeTool.ERASER, EditorHotkey.ERASER, "eraser"),
+    ToolButton(CapeTool.FILL, EditorHotkey.FILL, "fill"),
+    ToolButton(CapeTool.PICKER, EditorHotkey.PICKER, "picker"),
+    ToolButton(CapeTool.SELECT, EditorHotkey.SELECT, "select"),
+)
+private val DIVIDER_WIDTH = 24.dp
 
+/** The tools, brush size and colours, in a strip next to the model. */
 @Composable
 fun EditorToolbar(state: EditorState, modifier: Modifier = Modifier) {
-    val theme = PolyTheme.current
-    Row(
-        modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Column(
+        modifier
+            .cardSurface(hoverGlow = false, border = CardBorder.Solid)
+            .verticalScroll(rememberScrollState())
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SegmentedChips(TOOLS, state.tool, state::selectTool, label = ::toolName, size = ControlSize.Compact)
-        TooltipBox(editorText("bettercloaks.editor.brushSize")) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Slider(
-                    state.brushSize.intValue.toFloat(),
-                    { state.selectBrushSize(it.toInt()) },
-                    Modifier.width(80.dp),
-                    range = 1f..EditorState.MAX_BRUSH.toFloat(),
-                    step = 1f,
-                    contentDescription = editorText("bettercloaks.editor.brushSize"),
-                    size = ControlSize.Compact,
-                )
-                Text(
-                    editorText("bettercloaks.editor.brushSize.value", state.brushSize.intValue),
-                    Modifier.width(38.dp),
-                    color = theme.textColorSecondary,
-                    style = PolyTheme.typography.label,
-                )
-            }
+        for (button in TOOLS) {
+            IconButton(
+                button.icon,
+                editorText(button.hotkey.text),
+                { state.selectTool(button.tool) },
+                size = ControlSize.Regular,
+                selected = state.tool == button.tool,
+                tooltip = button.hotkey.hint,
+            )
         }
+        Divider(Modifier.width(DIVIDER_WIDTH))
+        BrushSize(state)
+        Divider(Modifier.width(DIVIDER_WIDTH))
         TooltipBox(editorText("bettercloaks.editor.colour")) {
             ColorSwatchButton(Color(state.colour.intValue), { state.selectColour(it.toArgb()) })
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (argb in state.recentColours) {
-                key(argb) { RecentColour(argb, { state.selectColour(argb) }) }
-            }
+        for (argb in state.recentColours) {
+            key(argb) { RecentColour(argb, { state.selectColour(argb) }) }
         }
+    }
+}
+
+@Composable
+private fun BrushSize(state: EditorState) {
+    val size = state.brushSize.intValue
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(
+            "plus",
+            editorText(EditorHotkey.BIGGER_BRUSH.text),
+            { state.stepBrushSize(1) },
+            enabled = size < EditorState.MAX_BRUSH,
+            size = ControlSize.Compact,
+            tooltip = EditorHotkey.BIGGER_BRUSH.hint,
+        )
+        TooltipBox(editorText("bettercloaks.editor.brushSize")) {
+            Text(editorText("bettercloaks.editor.brushSize.value", size), color = PolyTheme.current.textColorSecondary, style = PolyTheme.typography.label)
+        }
+        IconButton(
+            "minus",
+            editorText(EditorHotkey.SMALLER_BRUSH.text),
+            { state.stepBrushSize(-1) },
+            enabled = size > 1,
+            size = ControlSize.Compact,
+            tooltip = EditorHotkey.SMALLER_BRUSH.hint,
+        )
     }
 }
 
@@ -90,10 +122,6 @@ private fun RecentColour(argb: Int, onClick: () -> Unit, modifier: Modifier = Mo
     }
 }
 
-private fun toolName(tool: CapeTool) = when (tool) {
-    CapeTool.PENCIL -> editorText("bettercloaks.editor.tool.pencil")
-    CapeTool.ERASER -> editorText("bettercloaks.editor.tool.eraser")
-    CapeTool.FILL -> editorText("bettercloaks.editor.tool.fill")
-    CapeTool.PICKER -> editorText("bettercloaks.editor.tool.picker")
-    CapeTool.SELECT -> editorText("bettercloaks.editor.tool.select")
+private class ToolButton(val tool: CapeTool, val hotkey: EditorHotkey, icon: String) {
+    val icon = "/assets/bettercloaks/icons/$icon.svg"
 }

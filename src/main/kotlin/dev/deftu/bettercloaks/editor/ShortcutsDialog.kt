@@ -15,7 +15,7 @@ import org.polyfrost.design.ui.components.ShortcutSheetDialog
 private const val COLUMNS = 3
 private val WIDTH = 1100.dp
 
-/** Lists every [EditorHotkey], plus the keys that work on a selection. */
+/** Lists every [EditorHotkey], plus what the mouse does and the keys that work on a selection. */
 @Composable
 fun ShortcutsDialog(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val groups = remember {
@@ -35,8 +35,17 @@ fun ShortcutsDialog(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
                 Shortcut(editorText("bettercloaks.editor.shortcuts.selection.drop"), editorText("bettercloaks.key.escape")),
             ),
         )
+        val mouse = ShortcutGroup(
+            editorText("bettercloaks.editor.shortcuts.mouse"),
+            listOf(
+                mouse("paint", "bettercloaks.mouse.left"),
+                mouse("erase", "bettercloaks.mouse.right"),
+                mouse("turn", "bettercloaks.mouse.middle"),
+                mouse("move", "bettercloaks.key.shift", "bettercloaks.mouse.drag"),
+            ),
+        )
         // After painting, so the three columns come out about as tall as each other.
-        hotkeys.toMutableList().apply { add(1, selection) }
+        hotkeys.toMutableList().apply { addAll(1, listOf(selection, mouse)) }
     }
     ShortcutSheetDialog(
         groups,
@@ -48,3 +57,6 @@ fun ShortcutsDialog(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
         closeLabel = editorText("bettercloaks.editor.close"),
     )
 }
+
+private fun mouse(action: String, vararg inputs: String) =
+    Shortcut(editorText("bettercloaks.editor.shortcuts.mouse.$action"), inputs.map { ShortcutInput.Key(editorText(it)) })

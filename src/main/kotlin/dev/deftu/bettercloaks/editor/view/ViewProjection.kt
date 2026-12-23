@@ -24,15 +24,15 @@ class ViewProjection {
 
     // Seen from behind the wearer: screen right is body -x, so yaw starts half a turn round.
     @Suppress("LongParameterList") // one camera, all plain values
-    fun set(yaw: Float, pitch: Float, pixelsPerUnit: Float, width: Float, height: Float, targetY: Float, targetZ: Float) {
+    fun set(yaw: Float, pitch: Float, pixelsPerUnit: Float, width: Float, height: Float, targetY: Float, targetZ: Float, panX: Float = 0f, panY: Float = 0f) {
         val turn = yaw + PI.toFloat()
         cy = cos(turn)
         sy = sin(turn)
         cp = cos(pitch)
         sp = sin(pitch)
         scale = pixelsPerUnit
-        ox = width * 0.5f
-        oy = height * 0.5f
+        ox = width * 0.5f + panX * pixelsPerUnit
+        oy = height * 0.5f + panY * pixelsPerUnit
         this.targetY = targetY
         this.targetZ = targetZ
     }

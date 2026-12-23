@@ -19,7 +19,9 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 
 private val WIDTHS = LocalCape.WIDTHS.toList()
 
@@ -38,7 +40,7 @@ fun EditorTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        EditorToolbar(state, Modifier.align(Alignment.CenterVertically))
+        Text(editorText("bettercloaks.editor.title"), Modifier.align(Alignment.CenterVertically), style = PolyTheme.typography.titleSmall)
         Actions(state, onImport, onExport, onSave, onClose, Modifier.align(Alignment.CenterVertically))
     }
 }

@@ -258,16 +258,17 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         doc.applyOverlay(overlay)
     }
 
-    fun pressModel(px: Float, py: Float) {
-        modelPainting = true
-        modelSurface = NOWHERE
+    /** Uses the tool on the model, or the eraser with [erase]. False when there's nothing to paint at that point. */
+    fun pressModel(px: Float, py: Float, erase: Boolean): Boolean {
         if (hitModel(px, py) == null) {
             deselect()
-            return
+            return false
         }
 
+        press(hit[0], hit[1], erase)
+        modelPainting = true
         modelSurface = surface()
-        press(hit[0], hit[1])
+        return true
     }
 
     // A texture-space line between two surfaces of the model would paint across unrelated pixels.
@@ -288,7 +289,6 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         when {
             painter.tool == CapeTool.PICKER -> painter.drag(hit[0], hit[1])
             painter.stroking -> painter.drag(hit[0], hit[1], connect = surface == modelSurface)
-            painter.tool != CapeTool.FILL -> press(hit[0], hit[1])
         }
 
         modelSurface = surface
@@ -301,10 +301,14 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         release()
     }
 
+    fun leaveView() {
+        hoverX = Int.MIN_VALUE
+        hoverY = Int.MIN_VALUE
+    }
+
     fun hoverModel(px: Float, py: Float) {
         if (hitModel(px, py) == null) {
-            hoverX = Int.MIN_VALUE
-            hoverY = Int.MIN_VALUE
+            leaveView()
         } else {
             hoverX = hit[0]
             hoverY = hit[1]
@@ -326,9 +330,15 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         return face
     }
 
-    fun press(x: Int, y: Int) {
+    /** Uses the tool, or the eraser with [erase] until the button is let go. */
+    fun press(x: Int, y: Int, erase: Boolean = false) {
         val painter = painter ?: return
         val doc = document ?: return
+        if (erase) {
+            settle()
+            painter.tool = CapeTool.ERASER
+        }
+
         if (doc.autoEdges && painter.tool != CapeTool.PICKER && doc.layout.faceAt(x, y) in DERIVED_EDGES) {
             deselect()
             return
@@ -349,8 +359,13 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
     }
 
     fun release() {
-        painter?.release()
+        endStroke()
         selection?.release()
+    }
+
+    private fun endStroke() {
+        painter?.release()
+        painter?.tool = tool
     }
 
     /** False when nothing was selected. */
@@ -395,7 +410,7 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
     /** Ends the stroke and drops the selection, before something else changes the document. */
     private fun settle() {
         modelPainting = false
-        painter?.release()
+        endStroke()
         selection?.deselect()
     }
 

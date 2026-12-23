@@ -110,6 +110,11 @@ class PreviewScene(
     private var pitch = START_PITCH
     private var zoom = 1f
 
+    // How far the view was dragged, in model pixels.
+    private var panX = 0f
+    private var panY = 0f
+    private var pixelsPerUnit = 1f
+
     private var dirty = true
     private var laidWidth = 0f
     private var laidHeight = 0f
@@ -149,6 +154,13 @@ class PreviewScene(
         dirty = true
     }
 
+    /** Slides the view along by screen pixels. */
+    fun move(dx: Float, dy: Float) {
+        panX = (panX + dx / pixelsPerUnit).coerceIn(-MAX_PAN, MAX_PAN)
+        panY = (panY + dy / pixelsPerUnit).coerceIn(-MAX_PAN, MAX_PAN)
+        dirty = true
+    }
+
     /** Zooms in for positive [steps] (wheel notches), about the middle of the view. */
     fun zoom(steps: Float) {
         zoom = (zoom * ZOOM_STEP.pow(steps)).coerceIn(MIN_ZOOM, MAX_ZOOM)
@@ -159,13 +171,15 @@ class PreviewScene(
         yaw = START_YAW
         pitch = START_PITCH
         zoom = 1f
+        panX = 0f
+        panY = 0f
         dirty = true
     }
 
     /** Points [into] at this scene from a view [width] × [height] pixels big. */
     fun camera(into: ViewProjection, width: Float, height: Float) {
-        val pixelsPerUnit = minOf(width, height) / (if (flying) FLY_VIEW_SIZE else VIEW_SIZE) * zoom
-        into.set(yaw, pitch, pixelsPerUnit, width, height, TARGET_Y, TARGET_Z)
+        pixelsPerUnit = minOf(width, height) / (if (flying) FLY_VIEW_SIZE else VIEW_SIZE) * zoom
+        into.set(yaw, pitch, pixelsPerUnit, width, height, TARGET_Y, TARGET_Z, panX, panY)
     }
 
     /** Outlines the brush at texel ([x], [y]) on the model; [x] = [Int.MIN_VALUE] for none. */
@@ -504,6 +518,7 @@ class PreviewScene(
 
         // Spread wings reach 26 pixels to either side.
         const val FLY_VIEW_SIZE = 58f
+        const val MAX_PAN = 40f
         const val TARGET_Y = 8f
         const val TARGET_Z = 2.5f
 
