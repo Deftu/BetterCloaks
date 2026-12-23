@@ -20,6 +20,8 @@ internal class VoxelMesh(private val quad: QuadBuilder, private val texels: Texe
                 cells[c] = snapTo(sample[0], TEXELS_ACROSS * 0.5f - s, step)
                 cells[c + 1] = snapTo(sample[1], t, step)
                 cells[c + 2] = snapTo(sample[2], restZ, step)
+                if (i > 0) close(c, c - 3)
+                if (j > 0) close(c, c - TEXELS_ACROSS * 3)
             }
         }
 
@@ -31,6 +33,14 @@ internal class VoxelMesh(private val quad: QuadBuilder, private val texels: Texe
                 run(j, i, end)
                 i = end + 1
             }
+        }
+    }
+
+    // Cloth stretches a little under its own weight, which snapping rounds up to a whole step between two voxels.
+    private fun close(c: Int, neighbour: Int) {
+        for (axis in c until c + 3) {
+            val beside = cells[neighbour + axis - c]
+            cells[axis] = cells[axis].coerceIn(beside - 1f, beside + 1f)
         }
     }
 
@@ -76,30 +86,41 @@ internal class VoxelMesh(private val quad: QuadBuilder, private val texels: Texe
         val rightU = ur - EDGE_INSET
         side(xr, yt, xr, yb, zo, zi, rightU, texelV, rightU, texelV, -1f, 0f)
 
-        caps(j, i0, i1, top = true, yt, zo, zi, texelV)
-        caps(j, i0, i1, top = false, yb, zo, zi, texelV)
+        caps(j, i0, i1, top = true, yt, z, texelV)
+        caps(j, i0, i1, top = false, yb, z, texelV)
     }
 
     @Suppress("LongParameterList") // the run's shared edge, passed instead of re-reading it per cell
-    private fun caps(j: Int, i0: Int, i1: Int, top: Boolean, edgeY: Float, zo: Float, zi: Float, texelV: Float) {
+    private fun caps(j: Int, i0: Int, i1: Int, top: Boolean, edgeY: Float, z: Float, texelV: Float) {
         val nj = if (top) j - 1 else j + 1
         val dy = if (top) -1f else 1f
         var i = i0
         while (i <= i1) {
-            if (nj in 0 until TEXELS_DOWN && flush(cell(i, j), cell(i, nj), 0f, dy)) {
+            if (closed(i, j, nj, dy)) {
                 i++
                 continue
             }
 
+            val reach = reach(i, nj, z)
             var end = i
-            while (end + 1 <= i1 && !(nj in 0 until TEXELS_DOWN && flush(cell(end + 1, j), cell(end + 1, nj), 0f, dy))) end++
+            while (end + 1 <= i1 && !closed(end + 1, j, nj, dy) && reach(end + 1, nj, z) == reach) end++
             val xl = cells[cell(i, j)] + 0.5f
             val xr = cells[cell(end, j)] - 0.5f
             val ul = OUTER_U + i + EDGE_INSET
             val ur = OUTER_U + (end + 1) - EDGE_INSET
-            side(xl, edgeY, xr, edgeY, zo, zi, ul, texelV, ur, texelV, 0f, if (top) -1f else 1f)
+            side(xl, edgeY, xr, edgeY, maxOf(z + half, reach), minOf(z - half, reach), ul, texelV, ur, texelV, 0f, if (top) -1f else 1f)
             i = end + 1
         }
+    }
+
+    private fun closed(i: Int, j: Int, neighbour: Int, dy: Float) =
+        neighbour in 0 until TEXELS_DOWN && flush(cell(i, j), cell(i, neighbour), 0f, dy)
+
+    // A step deeper than the cape is thick leaves a hole, so both rows reach halfway across it.
+    private fun reach(i: Int, neighbour: Int, z: Float): Float {
+        if (neighbour !in 0 until TEXELS_DOWN) return z
+        val other = cells[cell(i, neighbour) + 2]
+        return if (abs(other - z) > half * 2f) (other + z) * 0.5f else z
     }
 
     @Suppress("LongParameterList") // plain coordinates on a per-frame path; a holder object would cost more
