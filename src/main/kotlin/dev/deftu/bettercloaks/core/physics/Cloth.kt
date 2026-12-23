@@ -41,6 +41,10 @@ class Cloth(val cols: Int, val rows: Int) {
     private var bodyVz = 0f
     private var bodyYawRate = 0f
 
+    // Motion since the last velocity reading: sideways, down, back, yaw.
+    private val travelled = FloatArray(4)
+    private var travelTime = 0f
+
     init {
         for (i in 0 until cols) {
             val across = 2f * i / (cols - 1) - 1f
@@ -99,6 +103,7 @@ class Cloth(val cols: Int, val rows: Int) {
         pos.copyInto(prev)
         pos.copyInto(render)
         accumulator = 0f
+        forgetTravel()
         bodyVx = 0f
         bodyVy = 0f
         bodyVz = 0f
@@ -112,6 +117,7 @@ class Cloth(val cols: Int, val rows: Int) {
         resample(other.render, render, other)
         anchorZ = other.anchorZ
         accumulator = other.accumulator
+        forgetTravel()
         wavePhase = other.wavePhase
         bodyVx = other.bodyVx
         bodyVy = other.bodyVy
@@ -144,10 +150,21 @@ class Cloth(val cols: Int, val rows: Int) {
     fun applyMotion(yawDelta: Float, dx: Float, dy: Float, dz: Float, dt: Float, style: CapeStyle) {
         if (dt <= 0f) return
 
+        // The game moves a wearer in steps of a millisecond, so frames shorter than that see none of it, then a spike.
+        travelled[0] += dx
+        travelled[1] += dy
+        travelled[2] += dz
+        travelled[3] += yawDelta
+        travelTime += dt
+        if (travelTime < MIN_TRAVEL_TIME) return
+
+        val time = travelTime
         val feel = style.feel
-        var vx = dx / dt * feel.sideResponse
-        var vy = dy / dt * feel.verticalResponse
-        var vz = dz / dt * feel.forwardResponse
+        var vx = travelled[0] / time * feel.sideResponse
+        var vy = travelled[1] / time * feel.verticalResponse
+        var vz = travelled[2] / time * feel.forwardResponse
+        val yawRate = travelled[3] / time * feel.turnResponse
+        forgetTravel()
         val speed = sqrt(vx * vx + vy * vy + vz * vz)
         if (speed > MAX_TRAIL_SPEED) {
             val f = MAX_TRAIL_SPEED / speed
@@ -157,11 +174,16 @@ class Cloth(val cols: Int, val rows: Int) {
         }
 
         // Positions arrive per frame and per tick, so the raw velocity jitters; ease towards it.
-        val ease = dt / (dt + VELOCITY_SMOOTHING)
+        val ease = time / (time + VELOCITY_SMOOTHING)
         bodyVx += (vx - bodyVx) * ease
         bodyVy += (vy - bodyVy) * ease
         bodyVz += (vz - bodyVz) * ease
-        bodyYawRate += (yawDelta / dt * feel.turnResponse - bodyYawRate) * ease
+        bodyYawRate += (yawRate - bodyYawRate) * ease
+    }
+
+    private fun forgetTravel() {
+        travelled.fill(0f)
+        travelTime = 0f
     }
 
     fun advance(dt: Float, style: CapeStyle, inputs: ClothInputs): Int {
@@ -501,6 +523,7 @@ class Cloth(val cols: Int, val rows: Int) {
         // Air drag per second at follow 0: sprinting (90 px/s) against 320 px/s² gravity lifts a cape about 55°.
         private const val DRAG = 5.5f
         private const val VELOCITY_SMOOTHING = 0.08f
+        private const val MIN_TRAVEL_TIME = 0.004f
 
         // Water: the cape floats more, moves through thicker drag, settles faster and ripples slower.
         private const val WATER_WEIGHT = 0.35f
