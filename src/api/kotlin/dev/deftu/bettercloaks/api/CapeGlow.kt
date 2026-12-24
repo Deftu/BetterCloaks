@@ -10,8 +10,8 @@ import net.minecraft.resources.ResourceLocation as TextureId
 *///?}
 
 /** A full-bright layer over a cape. */
-fun interface CapeGlow {
+public fun interface CapeGlow {
     /** What to draw over the cape with this texture, or null for nothing. Called for every cape on every frame, so don't create a new one each time. */
-    fun renderType(cape: TextureId): RenderType?
+    public fun renderType(cape: TextureId): RenderType?
 }
 //?}
