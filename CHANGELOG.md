@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-25
+
 ### Fixed
 
 - Capes downloaded from LabyMod now cover the whole cape when you import them, instead of being squeezed onto the front.
