@@ -586,7 +586,7 @@ class EditorState(private val io: CoroutineDispatcher = Dispatchers.IO) {
         }
         if (frames > kept) {
             Toasts.show(editorText("bettercloaks.editor.import.fewerFrames", kept, frames), StatusTone.Info)
-        } else if (options.asTexture && doc.width < minOf(image.width, LocalCape.WIDTHS.last())) {
+        } else if (options.asTexture && doc.width < minOf(image.textureWidth, LocalCape.WIDTHS.last())) {
             Toasts.show(editorText("bettercloaks.editor.import.smaller", doc.width, doc.height), StatusTone.Info)
         }
     }

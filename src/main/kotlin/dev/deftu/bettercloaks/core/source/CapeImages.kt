@@ -44,14 +44,28 @@ object CapeImages {
         val scale = minOf(width / CROP_WIDTH, height / CROP_HEIGHT)
         if (scale < 1 || argb.size != width * height) return null
 
-        val shown = minOf(scale, MAX_WIDTH / BASE_WIDTH)
-        val canvasWidth = BASE_WIDTH * shown
+        val canvasWidth = uncroppedWidth(scale)
+        return CapeImage(canvasWidth, canvasWidth / 2, listOf(uncrop(width, argb, scale)))
+    }
+
+    /** The pixels of the cape area on a full texture [uncroppedWidth] wide. */
+    fun uncrop(width: Int, argb: IntArray, scale: Int): IntArray {
+        val canvasWidth = uncroppedWidth(scale)
+        val shown = canvasWidth / BASE_WIDTH
         val canvas = IntArray(canvasWidth * BASE_HEIGHT * shown)
         for (y in 0 until CROP_HEIGHT * shown) {
             for (x in 0 until CROP_WIDTH * shown) canvas[y * canvasWidth + x] = argb[y * scale / shown * width + x * scale / shown]
         }
 
-        return CapeImage(canvasWidth, BASE_HEIGHT * shown, listOf(canvas))
+        return canvas
+    }
+
+    fun uncroppedWidth(scale: Int): Int = minOf(BASE_WIDTH * scale, MAX_WIDTH)
+
+    /** How many times 22×17 an image is that holds only the cape area. 0 when it has another shape. */
+    fun cropScale(width: Int, height: Int): Int {
+        val scale = width / CROP_WIDTH
+        return if (width == scale * CROP_WIDTH && height == scale * CROP_HEIGHT) scale else 0
     }
 
     private fun read(png: ByteArray, step: Int): BufferedImage? {

@@ -1,5 +1,6 @@
 package dev.deftu.bettercloaks.core.editor
 
+import dev.deftu.bettercloaks.core.source.CapeImages
 import kotlin.math.abs
 
 /** A decoded image as row-major ARGB, one array per animation frame. [frameMillis] is null when the file has no timing of its own. */
@@ -10,14 +11,27 @@ class ImportedImage(val width: Int, val height: Int, val frames: List<IntArray>,
 
     val animated get() = frames.size > 1
 
-    /** Whether this has the shape of a cape texture, or of a strip of them. */
-    val canBeTexture get() = if (animated) height * 2 == width else isTexture(width, height)
+    // LabyMod's capes are only the part of the texture that the cape uses. 0 for any other shape.
+    private val cropScale = CapeImages.cropScale(width, height)
 
-    /** Plenty of pictures have that shape too, but only a texture leaves its unused corner empty. */
-    val looksLikeTexture get() = canBeTexture && frames.first()[width * (width / 2) - 1] ushr ALPHA_SHIFT == 0
+    /** Whether this has the shape of a cape texture, of a strip of them, or of only the cape's part of one. */
+    val canBeTexture get() = cropScale > 0 || if (animated) height * 2 == width else isTexture(width, height)
+
+    /**
+     * Plenty of pictures have those shapes too, but only a texture leaves its unused corner empty. The cape's part has no such
+     * corner, but its size is a power of two times the smallest one, unlike a scanned page.
+     */
+    val looksLikeTexture get() = if (cropScale > 0) {
+        cropScale.countOneBits() == 1
+    } else {
+        canBeTexture && frames.first()[width * (width / 2) - 1] ushr ALPHA_SHIFT == 0
+    }
 
     /** How many frames [asTexture] has. */
-    val textureFrames get() = if (animated) frames.size else height / (width / 2)
+    val textureFrames get() = if (animated || cropScale > 0) frames.size else height / (width / 2)
+
+    /** How wide [asTexture] is. */
+    val textureWidth get() = if (cropScale > 0) CapeImages.uncroppedWidth(cropScale) else width
 
     /** The colour all round the edge of the first frame, or null when there's more than one, or none. */
     val borderColour: Int? by lazy(LazyThreadSafetyMode.NONE) {
@@ -32,6 +46,10 @@ class ImportedImage(val width: Int, val height: Int, val frames: List<IntArray>,
 
     /** This image as cape textures, with a vertical strip split into its frames. */
     fun asTexture(): ImportedImage {
+        if (cropScale > 0) {
+            return ImportedImage(textureWidth, textureWidth / 2, frames.map { CapeImages.uncrop(width, it, cropScale) }, frameMillis)
+        }
+
         val frameHeight = width / 2
         if (height == frameHeight) return this
         val size = width * frameHeight

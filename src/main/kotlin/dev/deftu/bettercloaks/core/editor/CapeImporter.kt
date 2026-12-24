@@ -61,7 +61,7 @@ class CapeImporter(private val document: CapeDocument) {
     private fun face(layout: CapeLayout, target: ImportTarget) = if (target == ImportTarget.ELYTRA) layout.wing else layout.rect(CapeFace.FRONT)
 
     private fun keepsDetail(image: ImportedImage, target: ImportTarget, asTexture: Boolean, width: Int): Boolean {
-        if (asTexture) return width >= image.width
+        if (asTexture) return width >= image.textureWidth
         val face = face(CapeLayout(width), target)
         return face.width >= image.width && face.height >= image.height
     }
@@ -93,7 +93,9 @@ class CapeImporter(private val document: CapeDocument) {
         val base = document.frame()
         when (options.frames) {
             ImportFrames.CURRENT -> document.draw(picture.pixels(0), picture.area)
+
             ImportFrames.ADD -> add(image, List(countToAdd(image, options)) { document.with(base, picture.pixels(it), picture.area) })
+
             ImportFrames.REPLACE -> {
                 val count = minOf(image.frames.size, document.maxFrames)
                 val frames = List(count) { document.with(base, picture.pixels(it.of(count, image)), picture.area) }
