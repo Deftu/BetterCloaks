@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Capes downloaded from LabyMod now cover the whole cape when you import them, instead of being squeezed onto the front.
+- Cape files of 46 × 22, which come with an elytra, now import onto the cape and elytra too.
 
 ## [1.0.0] - 2026-12-24
 

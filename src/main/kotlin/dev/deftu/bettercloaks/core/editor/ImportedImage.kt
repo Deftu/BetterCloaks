@@ -11,14 +11,14 @@ class ImportedImage(val width: Int, val height: Int, val frames: List<IntArray>,
 
     val animated get() = frames.size > 1
 
-    // LabyMod's capes are only the part of the texture that the cape uses. 0 for any other shape.
+    // LabyMod and older OptiFine capes leave out the part of the texture that nothing uses. 0 for any other shape.
     private val cropScale = CapeImages.cropScale(width, height)
 
-    /** Whether this has the shape of a cape texture, of a strip of them, or of only the cape's part of one. */
+    /** Whether this has the shape of a cape texture, of a strip of them, or of only the used part of one. */
     val canBeTexture get() = cropScale > 0 || if (animated) height * 2 == width else isTexture(width, height)
 
     /**
-     * Plenty of pictures have those shapes too, but only a texture leaves its unused corner empty. The cape's part has no such
+     * Plenty of pictures have those shapes too, but only a texture leaves its unused corner empty. The used part has no such
      * corner, but its size is a power of two times the smallest one, unlike a scanned page.
      */
     val looksLikeTexture get() = if (cropScale > 0) {
@@ -47,7 +47,8 @@ class ImportedImage(val width: Int, val height: Int, val frames: List<IntArray>,
     /** This image as cape textures, with a vertical strip split into its frames. */
     fun asTexture(): ImportedImage {
         if (cropScale > 0) {
-            return ImportedImage(textureWidth, textureWidth / 2, frames.map { CapeImages.uncrop(width, it, cropScale) }, frameMillis)
+            val full = frames.map { CapeImages.uncrop(width, it, cropScale, width / cropScale, height / cropScale) }
+            return ImportedImage(textureWidth, textureWidth / 2, full, frameMillis)
         }
 
         val frameHeight = width / 2
